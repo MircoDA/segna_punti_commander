@@ -431,6 +431,16 @@
                 gap: 0.75rem;
             }
         }
+
+        /* Ottimizzazione Modalità Personale (singolo giocatore a tutto schermo in portrait) */
+        .personal-life-value {
+            font-size: clamp(4.25rem, 22vw, 7.5rem);
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+        #personal-game-screen {
+            padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+        }
     </style>
 </head>
 <body class="relative w-screen h-[100dvh] overflow-hidden">
@@ -617,23 +627,97 @@
     <div class="bg-vignette"></div>
 
     <!-- ===================================================================== -->
-    <!-- 1. SCHERMATA INIZIALE DI CONFIGURAZIONE                               -->
+    <!-- 0. SCHERMATA INIZIALE DI SCELTA MODALITÀ                              -->
     <!-- ===================================================================== -->
-    <div id="setup-screen" class="relative z-10 w-full h-full flex items-center justify-center p-3 sm:p-6 overflow-y-auto custom-scroll">
-        <div class="w-full max-w-3xl bg-slate-950/80 backdrop-blur-xl border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col gap-5 my-auto">
-
-            <!-- Intestazione -->
-            <div class="text-center space-y-1">
+    <div id="mode-screen" class="relative z-10 w-full h-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto custom-scroll">
+        <div class="w-full max-w-3xl bg-slate-950/80 backdrop-blur-xl border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-8 flex flex-col gap-6 my-auto">
+            <div class="text-center space-y-1.5">
                 <h1 class="font-fantasy text-3xl sm:text-4xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-orange-300">
                     Commander — Conta Punti Vita
                 </h1>
-                <p class="text-slate-400 text-xs sm:text-sm">Seleziona i giocatori, assegna nomi e colori e scendi sul campo di battaglia</p>
+                <p class="text-slate-300 text-sm sm:text-base">Scegli come vuoi giocare</p>
             </div>
 
-            <!-- Numero Giocatori (2-6) & Punti Vita Iniziali -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Card Modalità Personale -->
+                <button id="btn-choose-personal" type="button" class="tap-btn group text-left p-5 sm:p-6 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border-2 border-amber-500/40 hover:border-amber-400 shadow-xl hover:shadow-amber-500/20 flex flex-col gap-3.5 transition-all">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <rect x="7" y="2" width="10" height="20" rx="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01"/>
+                            </svg>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+                            Consigliata da Telefono
+                        </span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-white group-hover:text-amber-300 transition-colors">Modalità Personale</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Contatore singolo a tutto schermo in verticale (portrait) sul tuo telefono. Configuri solo i tuoi avversari per tenere traccia dei danni da Commander ricevuti.
+                        </p>
+                    </div>
+                </button>
+
+                <!-- Card Modalità Multi-Utente -->
+                <button id="btn-choose-multi" type="button" class="tap-btn group text-left p-5 sm:p-6 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border-2 border-sky-500/35 hover:border-sky-400 shadow-xl hover:shadow-sky-500/20 flex flex-col gap-3.5 transition-all">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <rect x="3" y="4" width="18" height="14" rx="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 18v3"/>
+                            </svg>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[11px] font-bold uppercase tracking-wider">
+                            Ideale per Tablet &amp; Desktop
+                        </span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-white group-hover:text-sky-300 transition-colors">Modalità Multi-Utente</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Tutti i giocatori (da 2 a 6) sullo stesso schermo, con griglia adattiva e rotazione del tavolo a 180°.
+                        </p>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. SCHERMATA INIZIALE DI CONFIGURAZIONE                               -->
+    <!-- ===================================================================== -->
+    <div id="setup-screen" class="hidden relative z-10 w-full h-full flex items-center justify-center p-3 sm:p-6 overflow-y-auto custom-scroll">
+        <div class="w-full max-w-3xl bg-slate-950/80 backdrop-blur-xl border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col gap-5 my-auto">
+
+            <!-- Barra superiore con Cambia Modalità -->
+            <div class="flex items-center justify-between gap-2">
+                <button id="btn-setup-change-mode" type="button" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white">
+                    &larr; Cambia Modalità
+                </button>
+                <span id="setup-mode-badge" class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+                    Modalità Multi-Utente
+                </span>
+            </div>
+
+            <!-- Intestazione -->
+            <div class="text-center space-y-1">
+                <h1 class="font-fantasy text-2xl sm:text-4xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-orange-300">
+                    Commander — Conta Punti Vita
+                </h1>
+                <p id="setup-subtitle" class="text-slate-400 text-xs sm:text-sm">Seleziona i giocatori, assegna nomi e colori e scendi sul campo di battaglia</p>
+            </div>
+
+            <!-- SEZIONE SOLO PERSONALE: Il tuo profilo -->
+            <div id="setup-personal-profile" class="hidden bg-slate-900/75 border border-amber-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Il Tuo Profilo</span>
+                <div id="personal-profile-row"></div>
+            </div>
+
+            <!-- Numero Giocatori / Avversari & Punti Vita Iniziali -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Numero di Giocatori</span>
+                    <span id="setup-count-label" class="text-xs font-bold uppercase tracking-wider text-slate-400">Numero di Giocatori</span>
                     <div id="player-count-selector" class="grid grid-cols-5 gap-2"></div>
                 </div>
 
@@ -643,12 +727,12 @@
                 </div>
             </div>
 
-            <!-- Lista Giocatori (Nomi e Colori) -->
+            <!-- Lista Giocatori o Avversari (Nomi e Colori) -->
             <div class="bg-slate-900/65 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Giocatori &amp; Colori</span>
-                        <p class="text-[11px] text-slate-500">Clicca sul riquadro colorato per cambiare il colore del giocatore</p>
+                        <span id="setup-list-title" class="text-xs font-bold uppercase tracking-wider text-slate-400">Giocatori &amp; Colori</span>
+                        <p id="setup-list-sub" class="text-[11px] text-slate-500">Clicca sul riquadro colorato per cambiare il colore del giocatore</p>
                     </div>
                     <button id="btn-shuffle-colors" type="button" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -668,7 +752,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 2. SCHERMATA DI GIOCO A TUTTO SCHERMO (100vw x 100dvh)                -->
+    <!-- 2A. SCHERMATA DI GIOCO MULTI-UTENTE (100vw x 100dvh)                  -->
     <!-- ===================================================================== -->
     <div id="game-screen" class="hidden relative z-10 w-screen h-[100dvh] p-2 sm:p-2.5 overflow-hidden">
         <!-- Griglia Giocatori -->
@@ -684,6 +768,13 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- 2B. SCHERMATA DI GIOCO PERSONALE (PORTRAIT TUTTO SCHERMO)             -->
+    <!-- ===================================================================== -->
+    <div id="personal-game-screen" class="hidden relative z-10 w-screen h-[100dvh] flex items-center justify-center overflow-hidden">
+        <div id="personal-card-container" class="w-full max-w-lg h-full"></div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- 3. PANNELLO MENU RAPIDO CENTRALE                                      -->
     <!-- ===================================================================== -->
     <div id="center-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
@@ -695,10 +786,38 @@
                 </button>
             </div>
 
-            <!-- Risultato Dado / Primo Giocatore -->
+            <!-- Risultato Dado / Moneta / Primo Giocatore -->
             <div id="dice-result-box" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center space-y-0.5">
                 <p id="dice-result-label" class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Risultato</p>
                 <p id="dice-result-value" class="text-2xl font-black text-white">...</p>
+            </div>
+
+            <!-- Sezione Dadi & Moneta -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/65 border border-slate-800 flex flex-col gap-2.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dadi &amp; Moneta</span>
+
+                <!-- Moneta e Primo Giocatore -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-flip-coin" type="button" class="tap-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 text-amber-300 font-bold text-xs sm:text-sm">
+                        <span>🪙</span>
+                        <span>Lancia Moneta</span>
+                    </button>
+                    <button id="btn-pick-first" type="button" class="tap-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 text-emerald-300 font-bold text-xs sm:text-sm">
+                        <span>⭐</span>
+                        <span>Primo Giocatore</span>
+                    </button>
+                </div>
+
+                <!-- Griglia Dadi Poliedrici -->
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-roll-die="4" class="tap-btn py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-500/25 border border-slate-700 hover:border-indigo-400/60 text-indigo-300 font-extrabold text-xs">D4</button>
+                    <button type="button" data-roll-die="6" class="tap-btn py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-500/25 border border-slate-700 hover:border-indigo-400/60 text-indigo-300 font-extrabold text-xs">D6</button>
+                    <button type="button" data-roll-die="8" class="tap-btn py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-500/25 border border-slate-700 hover:border-indigo-400/60 text-indigo-300 font-extrabold text-xs">D8</button>
+                    <button type="button" data-roll-die="10" class="tap-btn py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-500/25 border border-slate-700 hover:border-indigo-400/60 text-indigo-300 font-extrabold text-xs">D10</button>
+                    <button type="button" data-roll-die="12" class="tap-btn py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-500/25 border border-slate-700 hover:border-indigo-400/60 text-indigo-300 font-extrabold text-xs">D12</button>
+                    <button type="button" data-roll-die="20" class="tap-btn py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/50 text-indigo-200 font-extrabold text-xs">🎲 D20</button>
+                    <button type="button" data-roll-die="100" class="tap-btn col-span-2 py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-500/25 border border-slate-700 hover:border-indigo-400/60 text-indigo-300 font-extrabold text-xs">D100</button>
+                </div>
             </div>
 
             <!-- Toggle 1: Danno Cmd scala vita -->
@@ -713,8 +832,8 @@
                 </label>
             </div>
 
-            <!-- Toggle 2: Ruota fila superiore (180°) -->
-            <div class="p-3.5 rounded-2xl bg-slate-950/65 border border-slate-800 flex items-center justify-between gap-3">
+            <!-- Toggle 2: Ruota fila superiore (180°) — Solo Multi-Utente -->
+            <div id="rotate-top-option" class="p-3.5 rounded-2xl bg-slate-950/65 border border-slate-800 flex items-center justify-between gap-3">
                 <div>
                     <div class="font-bold text-sm text-white">Ruota fila superiore (180°)</div>
                     <div class="text-xs text-slate-400">Ideale per appoggiare il tablet al centro del tavolo</div>
@@ -725,16 +844,16 @@
                 </label>
             </div>
 
-            <!-- Azioni Rapide Dado & Primo Giocatore -->
-            <div class="grid grid-cols-2 gap-2.5">
-                <button id="btn-roll-d20" type="button" class="tap-btn p-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex flex-col items-center gap-1 text-center">
-                    <span class="text-indigo-400 font-extrabold text-sm">🎲 Dado D20</span>
-                    <span class="text-[11px] text-slate-400">Tira un D20</span>
-                </button>
-                <button id="btn-pick-first" type="button" class="tap-btn p-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex flex-col items-center gap-1 text-center">
-                    <span class="text-amber-400 font-extrabold text-sm">⭐ Primo Giocatore</span>
-                    <span class="text-[11px] text-slate-400">Estrazione casuale</span>
-                </button>
+            <!-- Toggle 3: Schermo sempre acceso (Screen Wake Lock API) -->
+            <div id="keep-awake-option" class="p-3.5 rounded-2xl bg-slate-950/65 border border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-bold text-sm text-white">Schermo sempre acceso</div>
+                    <div id="keep-awake-sub" class="text-xs text-slate-400">Attivo: lo schermo resta acceso</div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="toggle-keep-awake" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-disabled:opacity-40 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
             </div>
 
             <!-- Reset Partita -->
@@ -749,13 +868,24 @@
             </button>
 
             <!-- Torna alla Configurazione -->
-            <button id="btn-back-setup" type="button" class="tap-btn w-full p-3.5 rounded-2xl bg-red-950/55 hover:bg-red-900/65 border border-red-500/30 flex items-center gap-3 text-left">
-                <span class="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
+            <button id="btn-back-setup" type="button" class="tap-btn w-full p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center gap-3 text-left">
+                <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 </span>
                 <div>
-                    <div class="font-bold text-sm text-red-200">Torna alla Configurazione</div>
-                    <div class="text-xs text-red-300/70">Cambia numero di giocatori, nomi o colori</div>
+                    <div class="font-bold text-sm text-white">Torna alla Configurazione</div>
+                    <div class="text-xs text-slate-400">Cambia nomi, colori o numero di giocatori</div>
+                </div>
+            </button>
+
+            <!-- Cambia Modalità -->
+            <button id="btn-menu-change-mode" type="button" class="tap-btn w-full p-3.5 rounded-2xl bg-red-950/55 hover:bg-red-900/65 border border-red-500/30 flex items-center gap-3 text-left">
+                <span class="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                </span>
+                <div>
+                    <div class="font-bold text-sm text-red-200">Cambia Modalità</div>
+                    <div class="text-xs text-red-300/70">Scegli tra Personale (Telefono) e Multi-Utente</div>
                 </div>
             </button>
         </div>
@@ -779,11 +909,17 @@
         ];
 
         const state = {
+            mode: 'personal', // 'personal' | 'multi'
             playerCount: 4,
+            opponentCount: 3,
             startingLife: 40,
             players: [],
+            opponents: [], // solo per Modalità Personale (danni cmd ricevuti)
             deductLifeOnCmd: true,
             rotateTopRow: false,
+            keepScreenAwake: true,
+            wakeLockSentinel: null,
+            inGame: false,
             openCountersPlayerId: null,
             resetConfirmPending: false,
             resetConfirmTimer: null
@@ -799,8 +935,11 @@
             return copy;
         }
 
-        // 6 slot di configurazione persistenti
+        // Slot di configurazione persistenti
         const setupSlots = [];
+        const personalProfile = { id: 'me', name: 'Tu', colorIndex: 3 };
+        const opponentSlots = [];
+
         function initSetupSlots() {
             const shuffledIndices = shuffleArray(COLOR_PALETTE.map((_, i) => i));
             for (let i = 0; i < 6; i++) {
@@ -810,16 +949,105 @@
                     colorIndex: shuffledIndices[i]
                 });
             }
+            personalProfile.colorIndex = shuffledIndices[0];
+            for (let i = 0; i < 5; i++) {
+                opponentSlots.push({
+                    id: `opp${i + 1}`,
+                    name: `Avversario ${i + 1}`,
+                    colorIndex: shuffledIndices[(i + 1) % COLOR_PALETTE.length]
+                });
+            }
         }
 
         /* ===================================================================
-           2. SCHERMATA DI CONFIGURAZIONE
+           2. SCELTA MODALITÀ & SCHERMATA DI CONFIGURAZIONE
         =================================================================== */
+        function showModeScreen() {
+            state.inGame = false;
+            releaseWakeLock();
+            closeCenterMenu();
+            closeAllCountersPopovers();
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('personal-game-screen').classList.add('hidden');
+            document.getElementById('mode-screen').classList.remove('hidden');
+        }
+
+        function openSetupForMode(mode) {
+            state.mode = mode;
+            state.inGame = false;
+            releaseWakeLock();
+            document.getElementById('mode-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('personal-game-screen').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+
+            const isPersonal = state.mode === 'personal';
+            document.getElementById('setup-mode-badge').textContent = isPersonal ? 'Modalità Personale' : 'Modalità Multi-Utente';
+            document.getElementById('setup-subtitle').textContent = isPersonal
+                ? 'Configura il tuo profilo e gli avversari per tracciare i danni da Commander ricevuti'
+                : 'Seleziona i giocatori, assegna nomi e colori e scendi sul campo di battaglia';
+            document.getElementById('setup-personal-profile').classList.toggle('hidden', !isPersonal);
+            document.getElementById('setup-count-label').textContent = isPersonal ? 'Numero di Avversari' : 'Numero di Giocatori';
+            document.getElementById('setup-list-title').textContent = isPersonal ? 'Avversari (Danni da Commander)' : 'Giocatori & Colori';
+            document.getElementById('setup-list-sub').textContent = isPersonal
+                ? 'Clicca sul riquadro colorato per cambiare il colore dell’avversario'
+                : 'Clicca sul riquadro colorato per cambiare il colore del giocatore';
+
+            renderSetupSelectors();
+            renderSetupPlayersList();
+        }
+
+        function createProfileRow(slot, placeholder, onUpdate) {
+            const color = COLOR_PALETTE[slot.colorIndex];
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-3 p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 focus-within:border-amber-500/50 transition-colors';
+
+            const colorBtn = document.createElement('button');
+            colorBtn.type = 'button';
+            colorBtn.title = `Colore: ${color.name} (clicca per cambiare)`;
+            colorBtn.className = 'tap-btn w-10 h-10 rounded-xl shrink-0 border-2 border-white/25 shadow-lg';
+            colorBtn.style.backgroundColor = color.hex;
+            colorBtn.style.boxShadow = `0 0 12px ${color.glow}`;
+            colorBtn.addEventListener('click', () => {
+                slot.colorIndex = (slot.colorIndex + 1) % COLOR_PALETTE.length;
+                onUpdate();
+            });
+
+            const inputWrap = document.createElement('div');
+            inputWrap.className = 'flex-1 min-w-0';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = slot.name;
+            input.maxLength = 18;
+            input.placeholder = placeholder;
+            input.className = 'w-full bg-transparent text-white font-semibold text-sm sm:text-base focus:outline-none placeholder-slate-500';
+            input.addEventListener('input', (e) => {
+                slot.name = e.target.value;
+            });
+
+            const colorLabel = document.createElement('div');
+            colorLabel.className = 'text-[11px] font-medium text-slate-400';
+            colorLabel.textContent = color.name;
+
+            inputWrap.appendChild(input);
+            inputWrap.appendChild(colorLabel);
+
+            row.appendChild(colorBtn);
+            row.appendChild(inputWrap);
+            return row;
+        }
+
         function renderSetupSelectors() {
+            const isPersonal = state.mode === 'personal';
             const countContainer = document.getElementById('player-count-selector');
             countContainer.innerHTML = '';
-            [2, 3, 4, 5, 6].forEach(num => {
-                const active = state.playerCount === num;
+            const counts = isPersonal ? [1, 2, 3, 4, 5] : [2, 3, 4, 5, 6];
+            const currentCount = isPersonal ? state.opponentCount : state.playerCount;
+
+            counts.forEach(num => {
+                const active = currentCount === num;
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.textContent = num;
@@ -829,7 +1057,8 @@
                         : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
                 }`;
                 btn.addEventListener('click', () => {
-                    state.playerCount = num;
+                    if (isPersonal) state.opponentCount = num;
+                    else state.playerCount = num;
                     renderSetupSelectors();
                     renderSetupPlayersList();
                 });
@@ -857,101 +1086,289 @@
         }
 
         function renderSetupPlayersList() {
+            const isPersonal = state.mode === 'personal';
+
+            if (isPersonal) {
+                const profileContainer = document.getElementById('personal-profile-row');
+                profileContainer.innerHTML = '';
+                profileContainer.appendChild(createProfileRow(personalProfile, 'Tu', renderSetupPlayersList));
+            }
+
             const list = document.getElementById('setup-players-list');
             list.innerHTML = '';
 
-            for (let i = 0; i < state.playerCount; i++) {
-                const slot = setupSlots[i];
-                const color = COLOR_PALETTE[slot.colorIndex];
-
-                const row = document.createElement('div');
-                row.className = 'flex items-center gap-3 p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 focus-within:border-amber-500/50 transition-colors';
-
-                const colorBtn = document.createElement('button');
-                colorBtn.type = 'button';
-                colorBtn.title = `Colore: ${color.name} (clicca per cambiare)`;
-                colorBtn.className = 'tap-btn w-10 h-10 rounded-xl shrink-0 border-2 border-white/25 shadow-lg';
-                colorBtn.style.backgroundColor = color.hex;
-                colorBtn.style.boxShadow = `0 0 12px ${color.glow}`;
-                colorBtn.addEventListener('click', () => {
-                    slot.colorIndex = (slot.colorIndex + 1) % COLOR_PALETTE.length;
-                    renderSetupPlayersList();
-                });
-
-                const inputWrap = document.createElement('div');
-                inputWrap.className = 'flex-1 min-w-0';
-
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.value = slot.name;
-                input.maxLength = 18;
-                input.placeholder = `Giocatore ${i + 1}`;
-                input.className = 'w-full bg-transparent text-white font-semibold text-sm sm:text-base focus:outline-none placeholder-slate-500';
-                input.addEventListener('input', (e) => {
-                    slot.name = e.target.value;
-                });
-
-                const colorLabel = document.createElement('div');
-                colorLabel.className = 'text-[11px] font-medium text-slate-400';
-                colorLabel.textContent = color.name;
-
-                inputWrap.appendChild(input);
-                inputWrap.appendChild(colorLabel);
-
-                row.appendChild(colorBtn);
-                row.appendChild(inputWrap);
-                list.appendChild(row);
+            if (isPersonal) {
+                for (let i = 0; i < state.opponentCount; i++) {
+                    list.appendChild(createProfileRow(opponentSlots[i], `Avversario ${i + 1}`, renderSetupPlayersList));
+                }
+            } else {
+                for (let i = 0; i < state.playerCount; i++) {
+                    list.appendChild(createProfileRow(setupSlots[i], `Giocatore ${i + 1}`, renderSetupPlayersList));
+                }
             }
         }
 
         function shuffleSetupColors() {
             const shuffled = shuffleArray(COLOR_PALETTE.map((_, i) => i));
-            for (let i = 0; i < setupSlots.length; i++) {
-                setupSlots[i].colorIndex = shuffled[i];
+            if (state.mode === 'personal') {
+                personalProfile.colorIndex = shuffled[0];
+                for (let i = 0; i < opponentSlots.length; i++) {
+                    opponentSlots[i].colorIndex = shuffled[(i + 1) % COLOR_PALETTE.length];
+                }
+            } else {
+                for (let i = 0; i < setupSlots.length; i++) {
+                    setupSlots[i].colorIndex = shuffled[i];
+                }
             }
             renderSetupPlayersList();
         }
 
         /* ===================================================================
-           3. AVVIO PARTITA & RENDERING SCHEDE CON DANNI COMMANDER INLINE
+           3. AVVIO PARTITA & RENDERING (PERSONALE E MULTI-UTENTE)
         =================================================================== */
         function startGame() {
             state.players = [];
+            state.opponents = [];
             state.openCountersPlayerId = null;
-            for (let i = 0; i < state.playerCount; i++) {
-                const slot = setupSlots[i];
-                const cleanName = slot.name.trim() || `Giocatore ${i + 1}`;
+            state.inGame = true;
+
+            if (state.keepScreenAwake) {
+                requestWakeLock();
+            }
+
+            document.getElementById('setup-screen').classList.add('hidden');
+
+            if (state.mode === 'personal') {
+                const myName = personalProfile.name.trim() || 'Tu';
+                const cmdDamage = {};
+                for (let i = 0; i < state.opponentCount; i++) {
+                    const opp = opponentSlots[i];
+                    const oppName = opp.name.trim() || `Avversario ${i + 1}`;
+                    state.opponents.push({
+                        id: opp.id,
+                        name: oppName,
+                        colorIndex: opp.colorIndex
+                    });
+                    cmdDamage[opp.id] = 0;
+                }
+
                 state.players.push({
-                    id: slot.id,
-                    name: cleanName,
-                    colorIndex: slot.colorIndex,
+                    id: personalProfile.id,
+                    name: myName,
+                    colorIndex: personalProfile.colorIndex,
                     life: state.startingLife,
-                    cmdDamage: {},
-                    counters: {
-                        poison: 0,
-                        tax: 0,
-                        energy: 0,
-                        experience: 0,
-                        rad: 0
-                    },
+                    cmdDamage,
+                    counters: { poison: 0, tax: 0, energy: 0, experience: 0, rad: 0 },
                     isMonarch: false,
                     delta: 0,
                     deltaTimer: null
                 });
-            }
 
-            state.players.forEach(target => {
-                state.players.forEach(source => {
-                    if (source.id !== target.id) {
-                        target.cmdDamage[source.id] = 0;
-                    }
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('personal-game-screen').classList.remove('hidden');
+                renderPersonalGame();
+            } else {
+                for (let i = 0; i < state.playerCount; i++) {
+                    const slot = setupSlots[i];
+                    const cleanName = slot.name.trim() || `Giocatore ${i + 1}`;
+                    state.players.push({
+                        id: slot.id,
+                        name: cleanName,
+                        colorIndex: slot.colorIndex,
+                        life: state.startingLife,
+                        cmdDamage: {},
+                        counters: { poison: 0, tax: 0, energy: 0, experience: 0, rad: 0 },
+                        isMonarch: false,
+                        delta: 0,
+                        deltaTimer: null
+                    });
+                }
+
+                state.players.forEach(target => {
+                    state.players.forEach(source => {
+                        if (source.id !== target.id) {
+                            target.cmdDamage[source.id] = 0;
+                        }
+                    });
                 });
-            });
 
-            document.getElementById('setup-screen').classList.add('hidden');
-            document.getElementById('game-screen').classList.remove('hidden');
+                document.getElementById('personal-game-screen').classList.add('hidden');
+                document.getElementById('game-screen').classList.remove('hidden');
+                renderGameGrid();
+            }
+        }
 
-            renderGameGrid();
+        function renderPersonalGame() {
+            const container = document.getElementById('personal-card-container');
+            container.innerHTML = '';
+            const player = state.players[0];
+            if (!player) return;
+
+            const color = COLOR_PALETTE[player.colorIndex];
+            const card = document.createElement('div');
+            card.id = `card-${player.id}`;
+            card.className = 'w-full h-full rounded-3xl border-2 overflow-hidden relative flex flex-col bg-slate-950/75 backdrop-blur-md transition-all';
+            card.style.borderColor = `${color.hex}bb`;
+            card.style.boxShadow = `inset 0 0 42px ${color.glow}, 0 10px 32px rgba(0,0,0,0.6)`;
+
+            const opponentsHtml = state.opponents.map(opp => {
+                const oColor = COLOR_PALETTE[opp.colorIndex];
+                const dmg = player.cmdDamage[opp.id] || 0;
+                return `
+                    <div id="cmd-box-${player.id}-${opp.id}"
+                        class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-950/80 border border-slate-800/90"
+                        style="border-left: 5px solid ${oColor.hex};">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${oColor.hex}; box-shadow: 0 0 8px ${oColor.hex};"></span>
+                            <span class="text-sm font-bold text-slate-100 truncate">${escapeHtml(opp.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" data-cmd-target="${player.id}" data-cmd-source="${opp.id}" data-cmd-delta="-1"
+                                class="tap-btn w-10 h-10 rounded-xl bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-slate-200 font-bold text-xl flex items-center justify-center leading-none">&minus;</button>
+                            <span id="cmd-val-${player.id}-${opp.id}" class="w-9 text-center font-black text-lg text-white tabular-nums">${dmg}</span>
+                            <button type="button" data-cmd-target="${player.id}" data-cmd-source="${opp.id}" data-cmd-delta="1"
+                                class="tap-btn w-10 h-10 rounded-xl bg-slate-800 hover:bg-amber-500/30 border border-slate-700 text-amber-300 font-bold text-xl flex items-center justify-center leading-none">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            card.innerHTML = `
+                <div class="pointer-events-none absolute top-0 inset-x-0 h-1.5 z-10" style="background: linear-gradient(90deg, transparent, ${color.hex}, transparent);"></div>
+
+                <!-- HEADER SUPERIORE: Nome + Badge a sinistra | Pulsante Menu ambra a destra -->
+                <header class="relative z-30 px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-white/10 bg-slate-950/40">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white/30" style="background-color: ${color.hex}; box-shadow: 0 0 10px ${color.hex};"></span>
+                        <h3 class="font-bold text-lg text-white tracking-wide truncate">${escapeHtml(player.name)}</h3>
+                        <span id="monarch-pill-${player.id}" class="hidden items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/80 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider shrink-0">
+                            <span>👑</span><span>Monarca</span>
+                        </span>
+                        <div id="defeated-pill-${player.id}" class="hidden items-center gap-1 px-2 py-0.5 rounded-full bg-red-600/95 border border-red-300 text-white text-[11px] font-extrabold uppercase tracking-wider shrink-0">
+                            <span>💀</span><span>KO</span>
+                        </div>
+                    </div>
+                    <button type="button" data-open-menu="true"
+                        class="tap-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/70 text-amber-300 font-extrabold text-xs uppercase tracking-wider shrink-0 shadow">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        Menu
+                    </button>
+                </header>
+
+                <!-- BARRA SEGNALINI: Tassa Comandante inline + Badge + Pulsante Pop-up -->
+                <div class="relative z-30 px-3.5 py-2 flex items-center justify-between gap-2 border-b border-white/5 bg-slate-950/25 flex-wrap">
+                    <div id="tax-pill-${player.id}" title="Tassa Comandante (+2 mana)"
+                        class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-900/90 border border-slate-700/90 shadow transition-colors">
+                        <span class="text-sm leading-none select-none">💰</span>
+                        <button type="button" data-counter-target="${player.id}" data-counter-key="tax" data-counter-delta="-2"
+                            class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center leading-none">&minus;</button>
+                        <span id="cval-tax-${player.id}" class="min-w-[1.8rem] text-center font-black text-sm text-slate-300 tabular-nums">+0</span>
+                        <button type="button" data-counter-target="${player.id}" data-counter-key="tax" data-counter-delta="2"
+                            class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-amber-500/30 border border-slate-700 text-amber-300 font-bold text-sm flex items-center justify-center leading-none">+</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                        <div id="counter-badges-${player.id}" class="flex items-center gap-1.5 flex-wrap"></div>
+                        <button type="button" data-open-counters="${player.id}"
+                            class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 hover:border-amber-400/60 text-slate-200 hover:text-amber-300 text-xs font-bold shadow">
+                            <span>☠️</span>
+                            <span>Segnalini</span>
+                            <span class="text-amber-400 font-black">+</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pop-up Segnalini -->
+                <div id="counters-popover-${player.id}" data-counters-popover="${player.id}"
+                    class="hidden absolute top-28 right-3 left-3 sm:left-auto sm:w-72 z-40 max-h-[calc(100%-8rem)] overflow-y-auto custom-scroll rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-amber-500/40 shadow-2xl p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Segnalini</span>
+                        <button type="button" data-close-counters="${player.id}" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center">✕</button>
+                    </div>
+                    <button type="button" data-toggle-monarch="${player.id}" id="monarch-btn-${player.id}"
+                        class="tap-btn w-full px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between transition-colors bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60">
+                        <span class="flex items-center gap-1.5"><span>👑</span> Monarca</span>
+                        <span id="monarch-state-${player.id}" class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Off</span>
+                    </button>
+                    <div id="row-poison-${player.id}" class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center gap-2"><span class="text-base">☠️</span><div><div class="text-xs font-bold text-emerald-300">Veleno</div><div class="text-[10px] text-slate-400">KO a 10+</div></div></div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="poison" data-counter-delta="-1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                            <span id="cval-poison-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="poison" data-counter-delta="1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-500/30 border border-slate-700 text-emerald-300 font-bold">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center gap-2"><span class="text-base">⚡</span><span class="text-xs font-bold text-cyan-300">Energia</span></div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="energy" data-counter-delta="-1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                            <span id="cval-energy-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="energy" data-counter-delta="1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-cyan-500/30 border border-slate-700 text-cyan-300 font-bold">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center gap-2"><span class="text-base">✨</span><span class="text-xs font-bold text-purple-300">Esperienza</span></div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="experience" data-counter-delta="-1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                            <span id="cval-experience-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="experience" data-counter-delta="1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-purple-500/30 border border-slate-700 text-purple-300 font-bold">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center gap-2"><span class="text-base">☢️</span><span class="text-xs font-bold text-lime-300">Radiazioni</span></div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="rad" data-counter-delta="-1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                            <span id="cval-rad-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                            <button type="button" data-counter-target="${player.id}" data-counter-key="rad" data-counter-delta="1" class="tap-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-lime-500/30 border border-slate-700 text-lime-300 font-bold">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AREA CENTRALE PUNTI VITA -->
+                <main class="flex-1 min-h-[170px] flex flex-col justify-center relative">
+                    <div class="flex-1 grid grid-cols-[1fr_auto_1fr] items-stretch">
+                        <button type="button" data-life-btn="true" data-id="${player.id}" data-dir="-1"
+                            class="tap-btn w-full h-full flex items-center justify-center text-slate-300/80 hover:text-white hover:bg-red-500/15 active:bg-red-500/25 focus:outline-none">
+                            <span class="text-6xl font-light select-none">&minus;</span>
+                        </button>
+
+                        <div class="pointer-events-none relative flex flex-col items-center justify-center px-3">
+                            <div id="delta-${player.id}" class="opacity-0 absolute top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-sm font-extrabold tracking-wide shadow-lg whitespace-nowrap"></div>
+                            <div id="life-${player.id}" class="personal-life-value font-black tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] transition-colors">
+                                ${player.life}
+                            </div>
+                        </div>
+
+                        <button type="button" data-life-btn="true" data-id="${player.id}" data-dir="1"
+                            class="tap-btn w-full h-full flex items-center justify-center text-slate-300/80 hover:text-white hover:bg-emerald-500/15 active:bg-emerald-500/25 focus:outline-none">
+                            <span class="text-6xl font-light select-none">+</span>
+                        </button>
+                    </div>
+
+                    <!-- Pulsanti rapidi -5 e +5 -->
+                    <div class="px-4 pb-3 flex items-center justify-center gap-3">
+                        <button type="button" data-quick-life="${player.id}" data-quick-delta="-5"
+                            class="tap-btn px-5 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-500/40 text-red-200 font-extrabold text-sm shadow">
+                            &minus;5
+                        </button>
+                        <button type="button" data-quick-life="${player.id}" data-quick-delta="5"
+                            class="tap-btn px-5 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-200 font-extrabold text-sm shadow">
+                            +5
+                        </button>
+                    </div>
+                </main>
+
+                <!-- SEZIONE INFERIORE: Danni da Commander Ricevuti -->
+                <footer class="relative z-20 px-3.5 py-3 bg-slate-950/60 border-t border-white/10 flex flex-col gap-2 max-h-[42%] overflow-y-auto custom-scroll">
+                    <div class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Danni da Commander Ricevuti</div>
+                    <div class="flex flex-col gap-2">
+                        ${opponentsHtml}
+                    </div>
+                </footer>
+            `;
+
+            container.appendChild(card);
+            updatePlayerCardVisuals(player.id);
         }
 
         // Determina se una scheda fa parte della fila superiore (per rotazione 180°)
@@ -970,7 +1387,9 @@
             }
             for (const sourceId in player.cmdDamage) {
                 if (player.cmdDamage[sourceId] >= 21) {
-                    const source = state.players.find(p => p.id === sourceId);
+                    const source = state.mode === 'personal'
+                        ? state.opponents.find(o => o.id === sourceId)
+                        : state.players.find(p => p.id === sourceId);
                     return {
                         defeated: true,
                         reason: `21+ Danni Cmd da ${source ? source.name : 'Avversario'}`
@@ -1441,89 +1860,108 @@
         }
 
         function setupLifeHoldEvents() {
-            const grid = document.getElementById('players-grid');
-
-            grid.addEventListener('pointerdown', (e) => {
-                const btn = e.target.closest('button[data-life-btn="true"]');
-                if (!btn) return;
-                const id = btn.dataset.id;
-                const dir = parseInt(btn.dataset.dir, 10);
-
-                didHoldTrigger = false;
-                clearHoldTimers();
-
-                // Dopo 420ms di pressione prolungata applica ±5 e ripete ogni 380ms
-                holdTimeout = setTimeout(() => {
-                    didHoldTrigger = true;
-                    changeLife(id, dir * 5);
-                    holdInterval = setInterval(() => {
-                        changeLife(id, dir * 5);
-                    }, 380);
-                }, 420);
-            });
+            const containers = [
+                document.getElementById('players-grid'),
+                document.getElementById('personal-card-container')
+            ];
 
             const stopHold = () => clearHoldTimers();
             window.addEventListener('pointerup', stopHold);
             window.addEventListener('pointercancel', stopHold);
-            grid.addEventListener('pointerleave', stopHold);
 
-            grid.addEventListener('click', (e) => {
-                // 1. Pulsanti grandi vita (±1 se non è stato un hold ±5)
-                const lifeBtn = e.target.closest('button[data-life-btn="true"]');
-                if (lifeBtn) {
-                    if (didHoldTrigger) {
-                        didHoldTrigger = false;
+            containers.forEach(container => {
+                container.addEventListener('pointerdown', (e) => {
+                    const btn = e.target.closest('button[data-life-btn="true"]');
+                    if (!btn) return;
+                    const id = btn.dataset.id;
+                    const dir = parseInt(btn.dataset.dir, 10);
+
+                    didHoldTrigger = false;
+                    clearHoldTimers();
+
+                    // Dopo 420ms di pressione prolungata applica ±5 e ripete ogni 380ms
+                    holdTimeout = setTimeout(() => {
+                        didHoldTrigger = true;
+                        changeLife(id, dir * 5);
+                        holdInterval = setInterval(() => {
+                            changeLife(id, dir * 5);
+                        }, 380);
+                    }, 420);
+                });
+
+                container.addEventListener('pointerleave', stopHold);
+
+                container.addEventListener('click', (e) => {
+                    // 0. Pulsante Menu in Modalità Personale
+                    if (e.target.closest('button[data-open-menu="true"]')) {
+                        openCenterMenu();
                         return;
                     }
-                    const id = lifeBtn.dataset.id;
-                    const dir = parseInt(lifeBtn.dataset.dir, 10);
-                    changeLife(id, dir);
-                    return;
-                }
 
-                // 2. Pulsanti inline Danni da Commander (±1)
-                const cmdBtn = e.target.closest('button[data-cmd-target]');
-                if (cmdBtn) {
-                    const targetId = cmdBtn.dataset.cmdTarget;
-                    const sourceId = cmdBtn.dataset.cmdSource;
-                    const delta = parseInt(cmdBtn.dataset.cmdDelta, 10);
-                    modifyCommanderDamage(targetId, sourceId, delta);
-                    return;
-                }
+                    // 0b. Pulsanti rapidi -5 / +5 in Modalità Personale
+                    const quickBtn = e.target.closest('button[data-quick-life]');
+                    if (quickBtn) {
+                        changeLife(quickBtn.dataset.quickLife, parseInt(quickBtn.dataset.quickDelta, 10));
+                        return;
+                    }
 
-                // 3. Apri/chiudi pop-up segnalini (pulsante in alto a destra o badge)
-                const openCountersBtn = e.target.closest('button[data-open-counters]');
-                if (openCountersBtn) {
-                    e.stopPropagation();
-                    toggleCountersPopover(openCountersBtn.dataset.openCounters);
-                    return;
-                }
+                    // 1. Pulsanti grandi vita (±1 se non è stato un hold ±5)
+                    const lifeBtn = e.target.closest('button[data-life-btn="true"]');
+                    if (lifeBtn) {
+                        if (didHoldTrigger) {
+                            didHoldTrigger = false;
+                            return;
+                        }
+                        const id = lifeBtn.dataset.id;
+                        const dir = parseInt(lifeBtn.dataset.dir, 10);
+                        changeLife(id, dir);
+                        return;
+                    }
 
-                const closeCountersBtn = e.target.closest('button[data-close-counters]');
-                if (closeCountersBtn) {
-                    e.stopPropagation();
-                    closeAllCountersPopovers();
-                    return;
-                }
+                    // 2. Pulsanti inline Danni da Commander (±1)
+                    const cmdBtn = e.target.closest('button[data-cmd-target]');
+                    if (cmdBtn) {
+                        const targetId = cmdBtn.dataset.cmdTarget;
+                        const sourceId = cmdBtn.dataset.cmdSource;
+                        const delta = parseInt(cmdBtn.dataset.cmdDelta, 10);
+                        modifyCommanderDamage(targetId, sourceId, delta);
+                        return;
+                    }
 
-                // 4. Controlli segnalini dentro il pop-up (±1 / ±2)
-                const counterBtn = e.target.closest('button[data-counter-target]');
-                if (counterBtn) {
-                    e.stopPropagation();
-                    modifyPlayerCounter(
-                        counterBtn.dataset.counterTarget,
-                        counterBtn.dataset.counterKey,
-                        parseInt(counterBtn.dataset.counterDelta, 10)
-                    );
-                    return;
-                }
+                    // 3. Apri/chiudi pop-up segnalini (pulsante in alto a destra o badge)
+                    const openCountersBtn = e.target.closest('button[data-open-counters]');
+                    if (openCountersBtn) {
+                        e.stopPropagation();
+                        toggleCountersPopover(openCountersBtn.dataset.openCounters);
+                        return;
+                    }
 
-                // 5. Toggle Monarca esclusivo
-                const monarchBtn = e.target.closest('button[data-toggle-monarch]');
-                if (monarchBtn) {
-                    e.stopPropagation();
-                    togglePlayerMonarch(monarchBtn.dataset.toggleMonarch);
-                }
+                    const closeCountersBtn = e.target.closest('button[data-close-counters]');
+                    if (closeCountersBtn) {
+                        e.stopPropagation();
+                        closeAllCountersPopovers();
+                        return;
+                    }
+
+                    // 4. Controlli segnalini dentro il pop-up (±1 / ±2)
+                    const counterBtn = e.target.closest('button[data-counter-target]');
+                    if (counterBtn) {
+                        e.stopPropagation();
+                        modifyPlayerCounter(
+                            counterBtn.dataset.counterTarget,
+                            counterBtn.dataset.counterKey,
+                            parseInt(counterBtn.dataset.counterDelta, 10)
+                        );
+                        return;
+                    }
+
+                    // 5. Toggle Monarca esclusivo
+                    const monarchBtn = e.target.closest('button[data-toggle-monarch]');
+                    if (monarchBtn) {
+                        e.stopPropagation();
+                        togglePlayerMonarch(monarchBtn.dataset.toggleMonarch);
+                    }
+                });
             });
 
             // Chiusura automatica pop-up segnalini cliccando fuori
@@ -1537,8 +1975,10 @@
         }
 
         /* ===================================================================
-           5. MENU RAPIDO CENTRALE
+           5. MENU RAPIDO CENTRALE (DADI, MONETA, OPZIONI, RESET)
         =================================================================== */
+        let activeRollInterval = null;
+
         function openCenterMenu() {
             closeAllCountersPopovers();
             state.resetConfirmPending = false;
@@ -1546,10 +1986,13 @@
             document.getElementById('dice-result-box').classList.add('hidden');
             document.getElementById('toggle-deduct-life').checked = state.deductLifeOnCmd;
             document.getElementById('toggle-rotate-top').checked = state.rotateTopRow;
+            document.getElementById('rotate-top-option').classList.toggle('hidden', state.mode === 'personal');
+            updateWakeLockUI();
             document.getElementById('center-menu-modal').classList.remove('hidden');
         }
 
         function closeCenterMenu() {
+            if (activeRollInterval) { clearInterval(activeRollInterval); activeRollInterval = null; }
             document.getElementById('center-menu-modal').classList.add('hidden');
         }
 
@@ -1589,8 +2032,84 @@
                 p.counters = { poison: 0, tax: 0, energy: 0, experience: 0, rad: 0 };
                 p.isMonarch = false;
             });
-            renderGameGrid();
+            if (state.mode === 'personal') renderPersonalGame();
+            else renderGameGrid();
             closeCenterMenu();
+        }
+
+        function pickFirstPlayer() {
+            if (activeRollInterval) clearInterval(activeRollInterval);
+            const pool = state.mode === 'personal'
+                ? [state.players[0], ...state.opponents]
+                : state.players;
+            if (!pool.length) return;
+
+            const box = document.getElementById('dice-result-box');
+            const label = document.getElementById('dice-result-label');
+            const val = document.getElementById('dice-result-value');
+            box.classList.remove('hidden');
+            label.textContent = 'Estrazione in corso...';
+
+            let ticks = 0;
+            activeRollInterval = setInterval(() => {
+                const randomPlayer = pool[Math.floor(Math.random() * pool.length)];
+                const c = COLOR_PALETTE[randomPlayer.colorIndex];
+                val.textContent = randomPlayer.name;
+                val.style.color = c.hex;
+                ticks++;
+                if (ticks >= 12) {
+                    clearInterval(activeRollInterval);
+                    activeRollInterval = null;
+                    label.textContent = 'Inizia la partita:';
+                }
+            }, 65);
+        }
+
+        function rollDie(sides) {
+            if (activeRollInterval) clearInterval(activeRollInterval);
+            const box = document.getElementById('dice-result-box');
+            const label = document.getElementById('dice-result-label');
+            const val = document.getElementById('dice-result-value');
+            box.classList.remove('hidden');
+            label.textContent = `Lancio D${sides}...`;
+            val.style.color = '#ffffff';
+
+            let ticks = 0;
+            activeRollInterval = setInterval(() => {
+                const n = Math.floor(Math.random() * sides) + 1;
+                val.textContent = n;
+                ticks++;
+                if (ticks >= 10) {
+                    clearInterval(activeRollInterval);
+                    activeRollInterval = null;
+                    label.textContent = `Risultato Dado D${sides}`;
+                    if (n === sides) val.style.color = '#34d399';
+                    else if (n === 1) val.style.color = '#f87171';
+                }
+            }, 55);
+        }
+
+        function flipCoin() {
+            if (activeRollInterval) clearInterval(activeRollInterval);
+            const box = document.getElementById('dice-result-box');
+            const label = document.getElementById('dice-result-label');
+            const val = document.getElementById('dice-result-value');
+            box.classList.remove('hidden');
+            label.textContent = 'Lancio della Moneta...';
+            val.style.color = '#fbbf24';
+
+            let ticks = 0;
+            activeRollInterval = setInterval(() => {
+                const isHeads = Math.random() < 0.5;
+                val.textContent = isHeads ? '🪙 TESTA' : '🪙 CROCE';
+                ticks++;
+                if (ticks >= 10) {
+                    clearInterval(activeRollInterval);
+                    activeRollInterval = null;
+                    label.textContent = 'Risultato Moneta';
+                    val.style.color = isHeads ? '#fbbf24' : '#38bdf8';
+                }
+            }, 60);
         }
 
         function pickFirstPlayer() {
@@ -1634,6 +2153,71 @@
                     else if (n === 1) val.style.color = '#f87171';
                 }
             }, 55);
+        }
+
+        /* ===================================================================
+           5B. SCREEN WAKE LOCK API (SCHERMO SEMPRE ACCESO IN PARTITA)
+        =================================================================== */
+        function isWakeLockSupported() {
+            return typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+        }
+
+        function updateWakeLockUI(customSubtext) {
+            const toggle = document.getElementById('toggle-keep-awake');
+            const sub = document.getElementById('keep-awake-sub');
+            if (!toggle || !sub) return;
+
+            if (!isWakeLockSupported()) {
+                toggle.checked = false;
+                toggle.disabled = true;
+                sub.textContent = 'Non supportato da questo browser';
+                return;
+            }
+
+            toggle.disabled = false;
+            toggle.checked = state.keepScreenAwake;
+            if (customSubtext) {
+                sub.textContent = customSubtext;
+            } else {
+                sub.textContent = state.keepScreenAwake
+                    ? 'Attivo: lo schermo resta acceso'
+                    : 'Disattivato: blocco schermo normale';
+            }
+        }
+
+        async function requestWakeLock() {
+            if (!isWakeLockSupported()) {
+                updateWakeLockUI();
+                return;
+            }
+            if (!state.keepScreenAwake || !state.inGame) return;
+
+            try {
+                if (state.wakeLockSentinel) {
+                    updateWakeLockUI('Attivo: lo schermo resta acceso');
+                    return;
+                }
+                state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+                state.wakeLockSentinel.addEventListener('release', () => {
+                    state.wakeLockSentinel = null;
+                });
+                updateWakeLockUI('Attivo: lo schermo resta acceso');
+            } catch (err) {
+                state.wakeLockSentinel = null;
+                updateWakeLockUI('Non disponibile (risparmio energetico o restrizioni)');
+            }
+        }
+
+        async function releaseWakeLock() {
+            try {
+                if (state.wakeLockSentinel) {
+                    await state.wakeLockSentinel.release();
+                    state.wakeLockSentinel = null;
+                }
+            } catch (err) {
+                state.wakeLockSentinel = null;
+            }
+            updateWakeLockUI();
         }
 
         /* ===================================================================
@@ -1732,9 +2316,12 @@
         window.onload = function () {
             initBattlefieldOverlay();
             initSetupSlots();
-            renderSetupSelectors();
-            renderSetupPlayersList();
             setupLifeHoldEvents();
+
+            // Eventi Scelta Modalità
+            document.getElementById('btn-choose-personal').addEventListener('click', () => openSetupForMode('personal'));
+            document.getElementById('btn-choose-multi').addEventListener('click', () => openSetupForMode('multi'));
+            document.getElementById('btn-setup-change-mode').addEventListener('click', showModeScreen);
 
             // Eventi Setup
             document.getElementById('btn-shuffle-colors').addEventListener('click', shuffleSetupColors);
@@ -1756,9 +2343,27 @@
                 renderGameGrid();
             });
 
+            document.getElementById('toggle-keep-awake').addEventListener('change', (e) => {
+                state.keepScreenAwake = e.target.checked;
+                if (state.keepScreenAwake) {
+                    requestWakeLock();
+                } else {
+                    releaseWakeLock();
+                }
+            });
+
+            // Ripristina il Wake Lock automaticamente quando si torna sulla scheda durante una partita
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && state.inGame && state.keepScreenAwake) {
+                    requestWakeLock();
+                }
+            });
+
+            updateWakeLockUI();
+
             // Riallinea la rotazione della fila superiore se cambia l'orientamento (portrait <-> landscape)
             const syncTopRowRotation = () => {
-                if (state.rotateTopRow && state.players.length > 0) {
+                if (state.mode === 'multi' && state.rotateTopRow && state.players.length > 0) {
                     state.players.forEach((player, idx) => {
                         const card = document.getElementById(`card-${player.id}`);
                         if (!card) return;
@@ -1769,14 +2374,18 @@
             window.addEventListener('resize', syncTopRowRotation);
             window.addEventListener('orientationchange', syncTopRowRotation);
 
-            document.getElementById('btn-roll-d20').addEventListener('click', rollD20);
+            // Dadi poliedrici, Moneta e Primo Giocatore
+            document.querySelectorAll('button[data-roll-die]').forEach(btn => {
+                btn.addEventListener('click', () => rollDie(parseInt(btn.dataset.rollDie, 10)));
+            });
+            document.getElementById('btn-flip-coin').addEventListener('click', flipCoin);
             document.getElementById('btn-pick-first').addEventListener('click', pickFirstPlayer);
             document.getElementById('btn-reset-game').addEventListener('click', handleResetGame);
             document.getElementById('btn-back-setup').addEventListener('click', () => {
                 closeCenterMenu();
-                document.getElementById('game-screen').classList.add('hidden');
-                document.getElementById('setup-screen').classList.remove('hidden');
+                openSetupForMode(state.mode);
             });
+            document.getElementById('btn-menu-change-mode').addEventListener('click', showModeScreen);
         };
     </script>
 </body>
