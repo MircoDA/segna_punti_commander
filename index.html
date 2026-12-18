@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MTG Commander — Conta Punti Vita</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter per leggibilità e Cinzel per accenti fantasy (con fallback di sistema) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        fantasy: ['Cinzel', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Reset e prevenzione selezioni/scroll accidentali */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        input {
+            user-select: text;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #06080f;
+            color: #f8fafc;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        /* Livelli di sfondo embeddato */
+        #battlefield-svg {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        #battlefield-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Vignettatura leggera per contrasto ottimale */
+        .bg-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            background: radial-gradient(circle at center, rgba(6, 8, 15, 0.12) 0%, rgba(4, 6, 12, 0.65) 100%);
+            pointer-events: none;
+        }
+
+        /* Glassmorphism elegante per le schede giocatore */
+        .player-card {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            height: 100%;
+            min-height: 0;
+            position: relative;
+            background: rgba(10, 14, 24, 0.66);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease, filter 0.3s ease;
+        }
+
+        .life-value {
+            font-size: clamp(3rem, 8vw, 6.5rem);
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        /* Rotazione 180° per i giocatori della fila superiore (modalità tavolo/tablet) */
+        .rotated-180 {
+            transform: rotate(180deg);
+        }
+
+        /* Feedback tattile sui pulsanti */
+        .tap-btn {
+            transition: background-color 0.12s ease, transform 0.08s ease, border-color 0.15s ease;
+        }
+        .tap-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Animazione per il delta temporaneo dei punti vita */
+        @keyframes deltaPop {
+            0% { transform: translate(-50%, 6px) scale(0.85); opacity: 0; }
+            20% { transform: translate(-50%, 0) scale(1.08); opacity: 1; }
+            100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+        }
+        .delta-active {
+            animation: deltaPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Animazione glow pulsante centrale */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(245, 158, 11, 0.38), inset 0 0 10px rgba(245, 158, 11, 0.2); }
+            50% { box-shadow: 0 0 28px rgba(245, 158, 11, 0.72), inset 0 0 14px rgba(245, 158, 11, 0.4); }
+        }
+        .center-hub-btn {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+
+        /* Scrollbar sottile solo per setup su schermi bassissimi */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.35);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
+
+        /* ===================================================================
+           LAYOUT GRIGLIE A TUTTO SCHERMO PER 2, 3, 4, 5, 6 GIOCATORI
+        =================================================================== */
+        .grid-players-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: minmax(0, 1fr);
+        }
+
+        .grid-players-3 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+        .grid-players-3 > :nth-child(3) {
+            grid-column: span 2 / span 2;
+        }
+
+        .grid-players-4 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+
+        .grid-players-5 {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+        .grid-players-5 > :nth-child(1),
+        .grid-players-5 > :nth-child(2),
+        .grid-players-5 > :nth-child(3) {
+            grid-column: span 2 / span 2;
+        }
+        .grid-players-5 > :nth-child(4),
+        .grid-players-5 > :nth-child(5) {
+            grid-column: span 3 / span 3;
+        }
+
+        .grid-players-6 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+
+        /* Adattamento per schermi verticali (portrait) */
+        @media (max-width: 768px) and (orientation: portrait) {
+            .grid-players-2 {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: repeat(2, minmax(0, 1fr));
+            }
+            .grid-players-5 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: repeat(3, minmax(0, 1fr));
+            }
+            .grid-players-5 > :nth-child(1),
+            .grid-players-5 > :nth-child(2),
+            .grid-players-5 > :nth-child(3),
+            .grid-players-5 > :nth-child(4) {
+                grid-column: span 1 / span 1;
+            }
+            .grid-players-5 > :nth-child(5) {
+                grid-column: span 2 / span 2;
+            }
+            .grid-players-6 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: repeat(3, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body class="relative w-screen h-[100dvh] overflow-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- SFONDO EMBEDDATO: ILLUSTRAZIONE SVG CAMPO DA BATTAGLIA DARK FANTASY   -->
+    <!-- ===================================================================== -->
+    <svg id="battlefield-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <!-- Gradiente Cielo Tempestoso al Crepuscolo -->
+            <linearGradient id="sky-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#050711"/>
+                <stop offset="32%" stop-color="#11162b"/>
+                <stop offset="62%" stop-color="#271429"/>
+                <stop offset="85%" stop-color="#3c181a"/>
+                <stop offset="100%" stop-color="#12080c"/>
+            </linearGradient>
+
+            <!-- Squarci di Mana nel Cielo (Blu Arcano, Cremisi, Oro) -->
+            <radialGradient id="rift-blue" cx="24%" cy="22%" r="38%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42"/>
+                <stop offset="40%" stop-color="#3b82f6" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#050711" stop-opacity="0"/>
+            </radialGradient>
+
+            <radialGradient id="rift-crimson" cx="78%" cy="28%" r="42%">
+                <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.45"/>
+                <stop offset="45%" stop-color="#991b1b" stop-opacity="0.2"/>
+                <stop offset="100%" stop-color="#050711" stop-opacity="0"/>
+            </radialGradient>
+
+            <radialGradient id="rift-gold" cx="50%" cy="54%" r="36%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.5"/>
+                <stop offset="35%" stop-color="#ea580c" stop-opacity="0.24"/>
+                <stop offset="100%" stop-color="#050711" stop-opacity="0"/>
+            </radialGradient>
+
+            <!-- Gradiente Montagne di Ossidiana -->
+            <linearGradient id="mtn-far" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#1e1b33"/>
+                <stop offset="100%" stop-color="#0b0c16"/>
+            </linearGradient>
+
+            <linearGradient id="mtn-near" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#141322"/>
+                <stop offset="100%" stop-color="#06070d"/>
+            </linearGradient>
+
+            <!-- Gradiente Terreno Vulcanico -->
+            <linearGradient id="ground-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#160f16"/>
+                <stop offset="50%" stop-color="#0d090e"/>
+                <stop offset="100%" stop-color="#050408"/>
+            </linearGradient>
+
+            <!-- Gradiente Edri / Monoliti Fluttuanti -->
+            <linearGradient id="hedron-light" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155"/>
+                <stop offset="50%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#090d16"/>
+            </linearGradient>
+
+            <!-- Filtri Glow per Lava e Mana -->
+            <filter id="glow-lava" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="7" result="blur"/>
+                <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+
+            <filter id="glow-arcane" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+
+            <!-- Texture sottile per atmosfera -->
+            <filter id="noise-texture">
+                <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+                <feColorMatrix type="saturate" values="0"/>
+                <feComponentTransfer>
+                    <feFuncA type="linear" slope="0.06"/>
+                </feComponentTransfer>
+            </filter>
+        </defs>
+
+        <!-- 1. Cielo e Squarci di Mana -->
+        <rect width="1920" height="1080" fill="url(#sky-grad)"/>
+        <rect width="1920" height="1080" fill="url(#rift-blue)"/>
+        <rect width="1920" height="1080" fill="url(#rift-crimson)"/>
+        <rect width="1920" height="1080" fill="url(#rift-gold)"/>
+
+        <!-- Fulmini / Squarci Energetici nel Cielo -->
+        <g opacity="0.45" filter="url(#glow-arcane)">
+            <path d="M 380 0 L 420 120 L 395 160 L 455 290 L 430 330 L 470 430" stroke="#7dd3fc" stroke-width="2.5" fill="none"/>
+            <path d="M 1520 0 L 1470 140 L 1505 190 L 1435 340 L 1460 390" stroke="#fda4af" stroke-width="2.5" fill="none"/>
+            <path d="M 960 40 L 940 170 L 975 230 L 950 380" stroke="#fde68a" stroke-width="2" fill="none" opacity="0.7"/>
+        </g>
+
+        <!-- Nuvole Tempestose Stilizzate -->
+        <g opacity="0.32">
+            <path d="M -50 280 Q 220 190 480 260 T 1050 240 T 1650 270 T 2000 220 L 2000 450 L -50 450 Z" fill="#0d1122"/>
+            <path d="M -50 360 Q 320 290 660 350 T 1320 320 T 1980 370 L 1980 540 L -50 540 Z" fill="#181226"/>
+        </g>
+
+        <!-- 2. Catena Montuosa Lontana & Rovine della Cittadella -->
+        <path d="M 0 650 L 140 500 L 260 560 L 410 410 L 570 540 L 720 460 L 850 550 L 960 430 L 1080 540 L 1240 420 L 1410 530 L 1580 390 L 1760 520 L 1920 450 L 1920 750 L 0 750 Z" fill="url(#mtn-far)" opacity="0.9"/>
+
+        <!-- Rovine di una Cittadella sull'orizzonte centrale -->
+        <g fill="#0b0d17" stroke="#f59e0b" stroke-opacity="0.22" stroke-width="1.2">
+            <!-- Torri spezzate -->
+            <polygon points="860,570 872,465 898,465 908,570"/>
+            <polygon points="922,570 930,420 946,405 964,420 972,570"/>
+            <polygon points="985,570 994,475 1022,485 1030,570"/>
+            <!-- Arco spezzato -->
+            <path d="M 810 570 L 810 510 Q 835 490 860 510 L 860 570 Z"/>
+            <path d="M 1030 570 L 1030 520 Q 1060 500 1085 525 L 1085 570 Z"/>
+            <!-- Finestre luminose della cittadella -->
+            <rect x="944" y="445" width="6" height="18" rx="3" fill="#fbbf24" filter="url(#glow-lava)" stroke="none"/>
+            <rect x="882" y="495" width="4" height="12" rx="2" fill="#f97316" filter="url(#glow-lava)" stroke="none"/>
+            <rect x="1004" y="505" width="4" height="12" rx="2" fill="#f97316" filter="url(#glow-lava)" stroke="none"/>
+        </g>
+
+        <!-- 3. Montagne di Ossidiana Frastagliate in Primo Piano Laterale -->
+        <path d="M 0 720 L 90 520 L 175 610 L 310 460 L 440 660 L 580 620 L 680 730 L 0 780 Z" fill="url(#mtn-near)"/>
+        <path d="M 1920 730 L 1810 500 L 1690 595 L 1540 440 L 1400 640 L 1270 610 L 1180 730 L 1920 780 Z" fill="url(#mtn-near)"/>
+
+        <!-- 4. Monoliti / Edri Fluttuanti in stile Zendikar -->
+        <!-- Edro Sinistra -->
+        <g transform="translate(260, 230)">
+            <polygon points="0,-75 44,0 0,75 -44,0" fill="url(#hedron-light)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
+            <polygon points="0,-75 44,0 0,15" fill="#1e293b" opacity="0.8"/>
+            <polygon points="0,-75 -44,0 0,15" fill="#0f172a" opacity="0.9"/>
+            <line x1="0" y1="-55" x2="0" y2="55" stroke="#38bdf8" stroke-width="2" filter="url(#glow-arcane)" opacity="0.85"/>
+            <circle cx="0" cy="0" r="7" fill="#7dd3fc" filter="url(#glow-arcane)"/>
+        </g>
+
+        <!-- Edro Destra -->
+        <g transform="translate(1640, 210) scale(1.15)">
+            <polygon points="0,-70 40,0 0,70 -40,0" fill="url(#hedron-light)" stroke="#f43f5e" stroke-opacity="0.55" stroke-width="1.5"/>
+            <polygon points="0,-70 40,0 0,14" fill="#271729" opacity="0.8"/>
+            <polygon points="0,-70 -40,0 0,14" fill="#130b17" opacity="0.9"/>
+            <line x1="-22" y1="0" x2="22" y2="0" stroke="#fb7185" stroke-width="2" filter="url(#glow-lava)" opacity="0.85"/>
+            <circle cx="0" cy="0" r="6" fill="#fda4af" filter="url(#glow-lava)"/>
+        </g>
+
+        <!-- Piccolo Edro Centrale Alto -->
+        <g transform="translate(960, 180) scale(0.7)">
+            <polygon points="0,-60 34,0 0,60 -34,0" fill="url(#hedron-light)" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.5"/>
+            <circle cx="0" cy="0" r="6" fill="#fde68a" filter="url(#glow-lava)"/>
+        </g>
+
+        <!-- 5. Terreno Vulcanico e Campo di Battaglia -->
+        <path d="M 0 680 Q 480 650 960 665 T 1920 680 L 1920 1080 L 0 1080 Z" fill="url(#ground-grad)"/>
+
+        <!-- Fessure di Lava e Linee di Mana Incandescenti sul Terreno -->
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Crepa principale centrale (Lava Oro/Arancio) -->
+            <path d="M 960 675 L 930 740 L 975 810 L 910 910 L 950 1080" stroke="#ea580c" stroke-width="7" filter="url(#glow-lava)" opacity="0.85"/>
+            <path d="M 960 675 L 930 740 L 975 810 L 910 910 L 950 1080" stroke="#fef08a" stroke-width="2.2"/>
+
+            <!-- Diramazione Sinistra (Mana Blu/Ciano) -->
+            <path d="M 930 740 L 760 790 L 610 860 L 380 940 L 120 1080" stroke="#0284c7" stroke-width="5" filter="url(#glow-arcane)" opacity="0.75"/>
+            <path d="M 930 740 L 760 790 L 610 860 L 380 940 L 120 1080" stroke="#bae6fd" stroke-width="1.6"/>
+
+            <!-- Diramazione Destra (Lava Cremisi) -->
+            <path d="M 975 810 L 1180 845 L 1390 910 L 1650 990 L 1860 1080" stroke="#dc2626" stroke-width="5.5" filter="url(#glow-lava)" opacity="0.8"/>
+            <path d="M 975 810 L 1180 845 L 1390 910 L 1650 990 L 1860 1080" stroke="#fecaca" stroke-width="1.6"/>
+
+            <!-- Vene secondarie -->
+            <path d="M 610 860 L 540 960 L 490 1080" stroke="#38bdf8" stroke-width="2.5" filter="url(#glow-arcane)" opacity="0.6"/>
+            <path d="M 1390 910 L 1460 1010 L 1420 1080" stroke="#f97316" stroke-width="2.8" filter="url(#glow-lava)" opacity="0.65"/>
+        </g>
+
+        <!-- Texture grana sottile sull'intera scena -->
+        <rect width="1920" height="1080" filter="url(#noise-texture)" opacity="0.8"/>
+    </svg>
+
+    <!-- Overlay Canvas per Braci Fluttuanti e Nebbia Mistica -->
+    <canvas id="battlefield-canvas"></canvas>
+    <div class="bg-vignette"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. SCHERMATA INIZIALE DI CONFIGURAZIONE                               -->
+    <!-- ===================================================================== -->
+    <div id="setup-screen" class="relative z-10 w-full h-full flex items-center justify-center p-3 sm:p-6 overflow-y-auto custom-scroll">
+        <div class="w-full max-w-3xl bg-slate-950/80 backdrop-blur-xl border border-amber-500/30 rounded-3xl shadow-2xl p-5 sm:p-7 flex flex-col gap-5 my-auto">
+
+            <!-- Intestazione -->
+            <div class="text-center space-y-1">
+                <h1 class="font-fantasy text-3xl sm:text-4xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-orange-300">
+                    Commander — Conta Punti Vita
+                </h1>
+                <p class="text-slate-400 text-xs sm:text-sm">Seleziona i giocatori, assegna nomi e colori e scendi sul campo di battaglia</p>
+            </div>
+
+            <!-- Numero Giocatori (2-6) & Punti Vita Iniziali -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Numero di Giocatori</span>
+                    <div id="player-count-selector" class="grid grid-cols-5 gap-2"></div>
+                </div>
+
+                <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Punti Vita Iniziali</span>
+                    <div id="starting-life-selector" class="grid grid-cols-3 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Lista Giocatori (Nomi e Colori) -->
+            <div class="bg-slate-900/65 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Giocatori &amp; Colori</span>
+                        <p class="text-[11px] text-slate-500">Clicca sul riquadro colorato per cambiare il colore del giocatore</p>
+                    </div>
+                    <button id="btn-shuffle-colors" type="button" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Rimescola Colori
+                    </button>
+                </div>
+
+                <div id="setup-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Pulsante Inizia Partita -->
+            <button id="btn-start-game" type="button" class="tap-btn w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:from-amber-400 hover:via-orange-400 hover:to-red-400 text-slate-950 font-extrabold text-lg tracking-wide shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2.5">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                INIZIA PARTITA
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. SCHERMATA DI GIOCO A TUTTO SCHERMO (100vw x 100dvh)                -->
+    <!-- ===================================================================== -->
+    <div id="game-screen" class="hidden relative z-10 w-screen h-[100dvh] p-2 sm:p-2.5 overflow-hidden">
+        <!-- Griglia Giocatori -->
+        <div id="players-grid" class="w-full h-full gap-2 sm:gap-2.5"></div>
+
+        <!-- Medaglione Centrale Flottante (Stile MTG Companion) -->
+        <button id="btn-center-menu" type="button" title="Menu Rapido" class="center-hub-btn tap-btn fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-950/90 border-2 border-amber-400/85 text-amber-300 flex items-center justify-center hover:bg-slate-900 hover:scale-105 transition-transform">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.35"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. PANNELLO MENU RAPIDO CENTRALE                                      -->
+    <!-- ===================================================================== -->
+    <div id="center-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900/95 border border-amber-500/35 rounded-3xl shadow-2xl p-5 flex flex-col gap-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-fantasy text-xl font-bold text-amber-300 tracking-wide">Menu Rapido</h2>
+                <button id="btn-close-center-menu" type="button" class="tap-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Risultato Dado / Primo Giocatore -->
+            <div id="dice-result-box" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center space-y-0.5">
+                <p id="dice-result-label" class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Risultato</p>
+                <p id="dice-result-value" class="text-2xl font-black text-white">...</p>
+            </div>
+
+            <!-- Toggle 1: Danno Cmd scala vita -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/65 border border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-bold text-sm text-white">Danno Cmd scala vita</div>
+                    <div class="text-xs text-slate-400">Aggiorna i PV quando modifichi i danni Commander</div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="toggle-deduct-life" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+            </div>
+
+            <!-- Toggle 2: Ruota fila superiore (180°) -->
+            <div class="p-3.5 rounded-2xl bg-slate-950/65 border border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-bold text-sm text-white">Ruota fila superiore (180°)</div>
+                    <div class="text-xs text-slate-400">Ideale per appoggiare il tablet al centro del tavolo</div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="toggle-rotate-top" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+            </div>
+
+            <!-- Azioni Rapide Dado & Primo Giocatore -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-roll-d20" type="button" class="tap-btn p-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex flex-col items-center gap-1 text-center">
+                    <span class="text-indigo-400 font-extrabold text-sm">🎲 Dado D20</span>
+                    <span class="text-[11px] text-slate-400">Tira un D20</span>
+                </button>
+                <button id="btn-pick-first" type="button" class="tap-btn p-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex flex-col items-center gap-1 text-center">
+                    <span class="text-amber-400 font-extrabold text-sm">⭐ Primo Giocatore</span>
+                    <span class="text-[11px] text-slate-400">Estrazione casuale</span>
+                </button>
+            </div>
+
+            <!-- Reset Partita -->
+            <button id="btn-reset-game" type="button" class="tap-btn w-full p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center gap-3 text-left">
+                <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </span>
+                <div>
+                    <div id="reset-btn-title" class="font-bold text-sm text-white">Reset Partita</div>
+                    <div id="reset-btn-sub" class="text-xs text-slate-400">Riporta tutti ai PV iniziali e 0 danni Commander</div>
+                </div>
+            </button>
+
+            <!-- Torna alla Configurazione -->
+            <button id="btn-back-setup" type="button" class="tap-btn w-full p-3.5 rounded-2xl bg-red-950/55 hover:bg-red-900/65 border border-red-500/30 flex items-center gap-3 text-left">
+                <span class="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <div>
+                    <div class="font-bold text-sm text-red-200">Torna alla Configurazione</div>
+                    <div class="text-xs text-red-300/70">Cambia numero di giocatori, nomi o colori</div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGICA JAVASCRIPT                                                     -->
+    <!-- ===================================================================== -->
+    <script>
+        /* ===================================================================
+           1. PALETTE COLORI E STATO APPLICAZIONE
+        =================================================================== */
+        const COLOR_PALETTE = [
+            { id: 'crimson',  name: 'Rosso Cremisi',  hex: '#ef4444', glow: 'rgba(239, 68, 68, 0.32)' },
+            { id: 'sapphire', name: 'Blu Zaffiro',    hex: '#3b82f6', glow: 'rgba(59, 130, 246, 0.32)' },
+            { id: 'emerald',  name: 'Verde Smeraldo', hex: '#10b981', glow: 'rgba(16, 185, 129, 0.32)' },
+            { id: 'gold',     name: 'Oro Solare',     hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.32)' },
+            { id: 'amethyst', name: 'Viola Ametista', hex: '#a855f7', glow: 'rgba(168, 85, 247, 0.32)' },
+            { id: 'flame',    name: 'Arancio Fiamma', hex: '#f97316', glow: 'rgba(249, 115, 22, 0.32)' },
+            { id: 'ice',      name: 'Ciano Ghiaccio', hex: '#06b6d4', glow: 'rgba(6, 182, 212, 0.32)' }
+        ];
+
+        const state = {
+            playerCount: 4,
+            startingLife: 40,
+            players: [],
+            deductLifeOnCmd: true,
+            rotateTopRow: false,
+            openCountersPlayerId: null,
+            resetConfirmPending: false,
+            resetConfirmTimer: null
+        };
+
+        // Utility shuffle Fisher-Yates
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // 6 slot di configurazione persistenti
+        const setupSlots = [];
+        function initSetupSlots() {
+            const shuffledIndices = shuffleArray(COLOR_PALETTE.map((_, i) => i));
+            for (let i = 0; i < 6; i++) {
+                setupSlots.push({
+                    id: `p${i + 1}`,
+                    name: `Giocatore ${i + 1}`,
+                    colorIndex: shuffledIndices[i]
+                });
+            }
+        }
+
+        /* ===================================================================
+           2. SCHERMATA DI CONFIGURAZIONE
+        =================================================================== */
+        function renderSetupSelectors() {
+            const countContainer = document.getElementById('player-count-selector');
+            countContainer.innerHTML = '';
+            [2, 3, 4, 5, 6].forEach(num => {
+                const active = state.playerCount === num;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = num;
+                btn.className = `tap-btn py-2.5 rounded-xl font-bold text-base border transition-colors ${
+                    active
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/25'
+                        : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`;
+                btn.addEventListener('click', () => {
+                    state.playerCount = num;
+                    renderSetupSelectors();
+                    renderSetupPlayersList();
+                });
+                countContainer.appendChild(btn);
+            });
+
+            const lifeContainer = document.getElementById('starting-life-selector');
+            lifeContainer.innerHTML = '';
+            [40, 30, 20].forEach(life => {
+                const active = state.startingLife === life;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = `${life} PV`;
+                btn.className = `tap-btn py-2.5 rounded-xl font-bold text-base border transition-colors ${
+                    active
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/25'
+                        : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`;
+                btn.addEventListener('click', () => {
+                    state.startingLife = life;
+                    renderSetupSelectors();
+                });
+                lifeContainer.appendChild(btn);
+            });
+        }
+
+        function renderSetupPlayersList() {
+            const list = document.getElementById('setup-players-list');
+            list.innerHTML = '';
+
+            for (let i = 0; i < state.playerCount; i++) {
+                const slot = setupSlots[i];
+                const color = COLOR_PALETTE[slot.colorIndex];
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800 focus-within:border-amber-500/50 transition-colors';
+
+                const colorBtn = document.createElement('button');
+                colorBtn.type = 'button';
+                colorBtn.title = `Colore: ${color.name} (clicca per cambiare)`;
+                colorBtn.className = 'tap-btn w-10 h-10 rounded-xl shrink-0 border-2 border-white/25 shadow-lg';
+                colorBtn.style.backgroundColor = color.hex;
+                colorBtn.style.boxShadow = `0 0 12px ${color.glow}`;
+                colorBtn.addEventListener('click', () => {
+                    slot.colorIndex = (slot.colorIndex + 1) % COLOR_PALETTE.length;
+                    renderSetupPlayersList();
+                });
+
+                const inputWrap = document.createElement('div');
+                inputWrap.className = 'flex-1 min-w-0';
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = slot.name;
+                input.maxLength = 18;
+                input.placeholder = `Giocatore ${i + 1}`;
+                input.className = 'w-full bg-transparent text-white font-semibold text-sm sm:text-base focus:outline-none placeholder-slate-500';
+                input.addEventListener('input', (e) => {
+                    slot.name = e.target.value;
+                });
+
+                const colorLabel = document.createElement('div');
+                colorLabel.className = 'text-[11px] font-medium text-slate-400';
+                colorLabel.textContent = color.name;
+
+                inputWrap.appendChild(input);
+                inputWrap.appendChild(colorLabel);
+
+                row.appendChild(colorBtn);
+                row.appendChild(inputWrap);
+                list.appendChild(row);
+            }
+        }
+
+        function shuffleSetupColors() {
+            const shuffled = shuffleArray(COLOR_PALETTE.map((_, i) => i));
+            for (let i = 0; i < setupSlots.length; i++) {
+                setupSlots[i].colorIndex = shuffled[i];
+            }
+            renderSetupPlayersList();
+        }
+
+        /* ===================================================================
+           3. AVVIO PARTITA & RENDERING SCHEDE CON DANNI COMMANDER INLINE
+        =================================================================== */
+        function startGame() {
+            state.players = [];
+            state.openCountersPlayerId = null;
+            for (let i = 0; i < state.playerCount; i++) {
+                const slot = setupSlots[i];
+                const cleanName = slot.name.trim() || `Giocatore ${i + 1}`;
+                state.players.push({
+                    id: slot.id,
+                    name: cleanName,
+                    colorIndex: slot.colorIndex,
+                    life: state.startingLife,
+                    cmdDamage: {},
+                    counters: {
+                        poison: 0,
+                        tax: 0,
+                        energy: 0,
+                        experience: 0,
+                        rad: 0
+                    },
+                    isMonarch: false,
+                    delta: 0,
+                    deltaTimer: null
+                });
+            }
+
+            state.players.forEach(target => {
+                state.players.forEach(source => {
+                    if (source.id !== target.id) {
+                        target.cmdDamage[source.id] = 0;
+                    }
+                });
+            });
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            renderGameGrid();
+        }
+
+        // Determina se una scheda fa parte della fila superiore (per rotazione 180°)
+        function isTopRowIndex(index, count) {
+            if (count === 2) return index === 0;
+            if (count === 3 || count === 4) return index < 2;
+            if (count === 5 || count === 6) return index < 3;
+            return false;
+        }
+
+        function isPlayerDefeated(player) {
+            if (player.life <= 0) return { defeated: true, reason: 'Punti vita a 0' };
+            if (player.counters.poison >= 10) {
+                return { defeated: true, reason: `10+ Segnalini Veleno (${player.counters.poison})` };
+            }
+            for (const sourceId in player.cmdDamage) {
+                if (player.cmdDamage[sourceId] >= 21) {
+                    const source = state.players.find(p => p.id === sourceId);
+                    return {
+                        defeated: true,
+                        reason: `21+ Danni Cmd da ${source ? source.name : 'Avversario'}`
+                    };
+                }
+            }
+            return { defeated: false, reason: '' };
+        }
+
+        function renderGameGrid() {
+            const grid = document.getElementById('players-grid');
+            grid.className = `w-full h-full gap-2 sm:gap-2.5 grid-players-${state.playerCount}`;
+            grid.innerHTML = '';
+
+            state.players.forEach((player, idx) => {
+                const color = COLOR_PALETTE[player.colorIndex];
+                const shouldRotate = state.rotateTopRow && isTopRowIndex(idx, state.playerCount);
+
+                const card = document.createElement('div');
+                card.id = `card-${player.id}`;
+                card.className = `player-card rounded-2xl sm:rounded-3xl border-2 overflow-hidden ${shouldRotate ? 'rotated-180' : ''}`;
+                card.style.borderColor = `${color.hex}aa`;
+                card.style.boxShadow = `inset 0 0 36px ${color.glow}, 0 8px 28px rgba(0,0,0,0.55)`;
+
+                // Costruisci i box inline per ogni avversario (riga in basso)
+                const opponentsHtml = state.players
+                    .filter(source => source.id !== player.id)
+                    .map(source => {
+                        const sColor = COLOR_PALETTE[source.colorIndex];
+                        const dmg = player.cmdDamage[source.id] || 0;
+                        return `
+                            <div id="cmd-box-${player.id}-${source.id}"
+                                class="flex-1 min-w-[132px] flex items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/80 border border-slate-800/90 overflow-hidden"
+                                style="border-left: 4px solid ${sColor.hex};">
+                                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${sColor.hex}; box-shadow: 0 0 6px ${sColor.hex};"></span>
+                                    <span class="text-[11px] sm:text-xs font-semibold text-slate-200 truncate" title="${escapeHtml(source.name)}">${escapeHtml(source.name)}</span>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" data-cmd-target="${player.id}" data-cmd-source="${source.id}" data-cmd-delta="-1"
+                                        class="tap-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/95 hover:bg-red-500/30 border border-slate-700 text-slate-200 font-bold text-base flex items-center justify-center leading-none">
+                                        &minus;
+                                    </button>
+                                    <span id="cmd-val-${player.id}-${source.id}" class="w-6 sm:w-7 text-center font-black text-sm sm:text-base text-white tabular-nums">
+                                        ${dmg}
+                                    </span>
+                                    <button type="button" data-cmd-target="${player.id}" data-cmd-source="${source.id}" data-cmd-delta="1"
+                                        class="tap-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/95 hover:bg-amber-500/30 border border-slate-700 text-amber-300 font-bold text-base flex items-center justify-center leading-none">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    })
+                    .join('');
+
+                card.innerHTML = `
+                    <!-- Barra colorata decorativa superiore (assoluta, non altera le 3 righe della griglia) -->
+                    <div class="pointer-events-none absolute top-0 inset-x-0 h-1.5 z-10" style="background: linear-gradient(90deg, transparent, ${color.hex}, transparent);"></div>
+
+                    <!-- RIGA 1 (IN ALTO): Nome giocatore a sinistra | Tassa Comandante inline, Badge e Pop-up Segnalini a destra -->
+                    <header class="row-start-1 relative z-30 px-2.5 sm:px-3.5 pt-2.5 pb-1.5 flex items-center justify-between gap-2 min-w-0 border-b border-white/5 bg-slate-950/25">
+                        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full shrink-0 ring-2 ring-white/30" style="background-color: ${color.hex}; box-shadow: 0 0 10px ${color.hex};"></span>
+                            <h3 class="font-bold text-sm sm:text-base lg:text-lg text-white tracking-wide truncate drop-shadow">${escapeHtml(player.name)}</h3>
+                            <span id="monarch-pill-${player.id}" class="hidden items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/80 text-amber-200 text-[10px] font-extrabold uppercase tracking-wider shrink-0" title="Monarca">
+                                <span>👑</span>
+                                <span class="hidden sm:inline">Monarca</span>
+                            </span>
+                            <div id="defeated-pill-${player.id}" class="hidden items-center gap-1 px-2 py-0.5 rounded-full bg-red-600/95 border border-red-300 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-lg shrink-0">
+                                <span>💀</span>
+                                <span>KO</span>
+                            </div>
+                        </div>
+
+                        <!-- Area Destra: Tassa Comandante inline (💰) + Badge segnalini attivi + Pulsante Pop-up Segnalini -->
+                        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 flex-wrap justify-end">
+                            <!-- Controllo diretto Tassa Comandante (±2) -->
+                            <div id="tax-pill-${player.id}" title="Tassa Comandante (+2 mana)"
+                                class="flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-slate-900/90 border border-slate-700/90 shadow transition-colors">
+                                <span class="text-xs sm:text-sm leading-none select-none" aria-hidden="true">💰</span>
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="tax" data-counter-delta="-2"
+                                    class="tap-btn w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center leading-none">&minus;</button>
+                                <span id="cval-tax-${player.id}" class="min-w-[1.5rem] text-center font-black text-xs text-slate-300 tabular-nums">+0</span>
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="tax" data-counter-delta="2"
+                                    class="tap-btn w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-slate-800 hover:bg-amber-500/30 border border-slate-700 text-amber-300 font-bold text-xs flex items-center justify-center leading-none">+</button>
+                            </div>
+
+                            <div id="counter-badges-${player.id}" class="flex items-center gap-1 flex-wrap justify-end"></div>
+
+                            <button type="button" data-open-counters="${player.id}" title="Gestisci segnalini (Veleno, Energia, Esperienza, Radiazioni, Monarca)"
+                                class="tap-btn inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 hover:border-amber-400/60 text-slate-200 hover:text-amber-300 text-[11px] sm:text-xs font-bold shadow">
+                                <span>☠️</span>
+                                <span class="hidden xl:inline">Segnalini</span>
+                                <span class="text-amber-400 font-black">+</span>
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- Pop-up Segnalini ancorato in alto a destra dentro la scheda (segue anche la rotazione 180°) -->
+                    <div id="counters-popover-${player.id}" data-counters-popover="${player.id}"
+                        class="hidden absolute top-11 right-2.5 z-40 w-60 sm:w-64 max-h-[calc(100%-3.5rem)] overflow-y-auto custom-scroll rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-amber-500/40 shadow-2xl p-2.5 flex flex-col gap-2">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Segnalini</span>
+                            <button type="button" data-close-counters="${player.id}" class="tap-btn w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center">✕</button>
+                        </div>
+
+                        <!-- Toggle Monarca -->
+                        <button type="button" data-toggle-monarch="${player.id}" id="monarch-btn-${player.id}"
+                            class="tap-btn w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between transition-colors bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60">
+                            <span class="flex items-center gap-1.5"><span>👑</span> Monarca</span>
+                            <span id="monarch-state-${player.id}" class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Off</span>
+                        </button>
+
+                        <!-- Veleno / Infettare -->
+                        <div id="row-poison-${player.id}" class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-sm">☠️</span>
+                                <div class="leading-tight">
+                                    <div class="text-xs font-bold text-emerald-300">Veleno</div>
+                                    <div class="text-[10px] text-slate-400">KO a 10+</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="poison" data-counter-delta="-1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                                <span id="cval-poison-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="poison" data-counter-delta="1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-emerald-500/30 border border-slate-700 text-emerald-300 font-bold">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Energia -->
+                        <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-sm">⚡</span>
+                                <span class="text-xs font-bold text-cyan-300">Energia</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="energy" data-counter-delta="-1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                                <span id="cval-energy-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="energy" data-counter-delta="1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-cyan-500/30 border border-slate-700 text-cyan-300 font-bold">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Esperienza -->
+                        <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-sm">✨</span>
+                                <span class="text-xs font-bold text-purple-300">Esperienza</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="experience" data-counter-delta="-1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                                <span id="cval-experience-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="experience" data-counter-delta="1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-purple-500/30 border border-slate-700 text-purple-300 font-bold">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Radiazioni -->
+                        <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-sm">☢️</span>
+                                <span class="text-xs font-bold text-lime-300">Radiazioni</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="rad" data-counter-delta="-1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-red-500/30 border border-slate-700 text-white font-bold">&minus;</button>
+                                <span id="cval-rad-${player.id}" class="w-7 text-center font-black text-sm text-white tabular-nums">0</span>
+                                <button type="button" data-counter-target="${player.id}" data-counter-key="rad" data-counter-delta="1" class="tap-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-lime-500/30 border border-slate-700 text-lime-300 font-bold">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGA 2 (AL CENTRO): Pulsante GRANDE − | Punti Vita giganti + Delta | Pulsante GRANDE + -->
+                    <main class="row-start-2 relative grid grid-cols-[1fr_auto_1fr] items-stretch min-h-0">
+                        <!-- Area Sinistra: -1 (tieni premuto per -5) -->
+                        <button type="button" data-life-btn="true" data-id="${player.id}" data-dir="-1"
+                            class="tap-btn w-full h-full flex items-center justify-start pl-3 sm:pl-6 text-slate-300/80 hover:text-white hover:bg-red-500/15 active:bg-red-500/25 focus:outline-none">
+                            <span class="text-4xl sm:text-6xl font-light select-none">&minus;</span>
+                        </button>
+
+                        <!-- Punti Vita Centrali + Delta Temporaneo -->
+                        <div class="pointer-events-none relative flex flex-col items-center justify-center px-2 sm:px-4">
+                            <div id="delta-${player.id}" class="opacity-0 absolute top-1 sm:top-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold tracking-wide shadow-lg whitespace-nowrap"></div>
+                            <div id="life-${player.id}" class="life-value font-black tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)] transition-colors">
+                                ${player.life}
+                            </div>
+                        </div>
+
+                        <!-- Area Destra: +1 (tieni premuto per +5) -->
+                        <button type="button" data-life-btn="true" data-id="${player.id}" data-dir="1"
+                            class="tap-btn w-full h-full flex items-center justify-end pr-3 sm:pr-6 text-slate-300/80 hover:text-white hover:bg-emerald-500/15 active:bg-emerald-500/25 focus:outline-none">
+                            <span class="text-4xl sm:text-6xl font-light select-none">+</span>
+                        </button>
+                    </main>
+
+                    <!-- RIGA 3 (IN BASSO): Barra Danni da Commander INLINE (sempre visibile, zero tendine) -->
+                    <footer class="row-start-3 relative z-20 px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-950/50 border-t border-white/10 flex flex-col gap-1">
+                        <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400/90 leading-none">Danni da Commander</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${opponentsHtml}
+                        </div>
+                    </footer>
+                `;
+
+                grid.appendChild(card);
+                updatePlayerCardVisuals(player.id);
+            });
+        }
+
+        /* ===================================================================
+           4. GESTIONE PUNTI VITA (CLICK RAPIDO ±1 & HOLD ±5) + DANNI COMMANDER
+        =================================================================== */
+        function changeLife(playerId, amount) {
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            player.life += amount;
+            player.delta += amount;
+
+            const lifeEl = document.getElementById(`life-${player.id}`);
+            if (lifeEl) {
+                lifeEl.textContent = player.life;
+            }
+
+            // Indicatore delta temporaneo (2 secondi)
+            const deltaEl = document.getElementById(`delta-${player.id}`);
+            if (deltaEl) {
+                if (player.deltaTimer) clearTimeout(player.deltaTimer);
+
+                if (player.delta !== 0) {
+                    const sign = player.delta > 0 ? '+' : '';
+                    deltaEl.textContent = `${sign}${player.delta}`;
+                    deltaEl.className = `delta-active absolute top-1 sm:top-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold tracking-wide shadow-lg border ${
+                        player.delta > 0
+                            ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200'
+                            : 'bg-red-500/25 border-red-400/60 text-red-200'
+                    }`;
+                } else {
+                    deltaEl.className = 'opacity-0 absolute top-1 sm:top-2 left-1/2 -translate-x-1/2';
+                }
+
+                player.deltaTimer = setTimeout(() => {
+                    player.delta = 0;
+                    if (deltaEl) {
+                        deltaEl.classList.remove('delta-active');
+                        deltaEl.classList.add('opacity-0');
+                    }
+                }, 2000);
+            }
+
+            updatePlayerCardVisuals(player.id);
+        }
+
+        function modifyCommanderDamage(targetId, sourceId, delta) {
+            const target = state.players.find(p => p.id === targetId);
+            if (!target) return;
+
+            const current = target.cmdDamage[sourceId] || 0;
+            const next = Math.max(0, current + delta);
+            const actualDiff = next - current;
+            if (actualDiff === 0) return;
+
+            target.cmdDamage[sourceId] = next;
+
+            // Aggiorna subito il valore e lo stile del box avversario inline
+            updateCmdBoxVisual(targetId, sourceId, next);
+
+            // Se il toggle è attivo, scala/ripristina anche i punti vita
+            if (state.deductLifeOnCmd) {
+                changeLife(targetId, -actualDiff);
+            } else {
+                updatePlayerCardVisuals(targetId);
+            }
+        }
+
+        function updateCmdBoxVisual(targetId, sourceId, dmg) {
+            const valEl = document.getElementById(`cmd-val-${targetId}-${sourceId}`);
+            const boxEl = document.getElementById(`cmd-box-${targetId}-${sourceId}`);
+            if (!valEl || !boxEl) return;
+
+            if (dmg >= 21) {
+                valEl.textContent = `${dmg}💀`;
+                valEl.className = 'min-w-[2.2rem] text-center font-black text-xs sm:text-sm text-red-400 tabular-nums animate-pulse';
+                boxEl.classList.add('bg-red-950/80', 'border-red-500/80');
+                boxEl.classList.remove('bg-slate-950/75', 'border-slate-800/90', 'bg-amber-950/50', 'border-amber-500/60');
+            } else if (dmg >= 15) {
+                valEl.textContent = dmg;
+                valEl.className = 'w-6 sm:w-7 text-center font-black text-sm sm:text-base text-amber-400 tabular-nums';
+                boxEl.classList.add('bg-amber-950/50', 'border-amber-500/60');
+                boxEl.classList.remove('bg-slate-950/75', 'border-slate-800/90', 'bg-red-950/80', 'border-red-500/80');
+            } else {
+                valEl.textContent = dmg;
+                valEl.className = 'w-6 sm:w-7 text-center font-black text-sm sm:text-base text-white tabular-nums';
+                boxEl.classList.add('bg-slate-950/75', 'border-slate-800/90');
+                boxEl.classList.remove('bg-red-950/80', 'border-red-500/80', 'bg-amber-950/50', 'border-amber-500/60');
+            }
+        }
+
+        function updatePlayerCardVisuals(playerId) {
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const card = document.getElementById(`card-${player.id}`);
+            const lifeEl = document.getElementById(`life-${player.id}`);
+            const defeatedPill = document.getElementById(`defeated-pill-${player.id}`);
+
+            // Aggiorna stato box danni commander
+            Object.keys(player.cmdDamage).forEach(sourceId => {
+                updateCmdBoxVisual(player.id, sourceId, player.cmdDamage[sourceId]);
+            });
+
+            // Aggiorna valori nel pop-up segnalini e badge rapidi in alto a destra
+            updatePlayerCountersUI(player);
+
+            // Aggiorna stato SCONFITTO (reversibile)
+            const status = isPlayerDefeated(player);
+            if (status.defeated) {
+                card.style.opacity = '0.72';
+                card.style.filter = 'grayscale(38%)';
+                if (lifeEl) lifeEl.classList.add('text-red-400');
+                if (defeatedPill) {
+                    defeatedPill.classList.remove('hidden');
+                    defeatedPill.classList.add('inline-flex');
+                    defeatedPill.title = status.reason;
+                }
+            } else {
+                card.style.opacity = '1';
+                card.style.filter = 'none';
+                if (lifeEl) lifeEl.classList.remove('text-red-400');
+                if (defeatedPill) {
+                    defeatedPill.classList.add('hidden');
+                    defeatedPill.classList.remove('inline-flex');
+                }
+            }
+        }
+
+        function updatePlayerCountersUI(player) {
+            const c = player.counters;
+
+            // Aggiorna valori nel pop-up
+            const setTxt = (id, txt) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = txt;
+            };
+            setTxt(`cval-poison-${player.id}`, c.poison);
+            setTxt(`cval-tax-${player.id}`, `+${c.tax}`);
+            setTxt(`cval-energy-${player.id}`, c.energy);
+            setTxt(`cval-experience-${player.id}`, c.experience);
+            setTxt(`cval-rad-${player.id}`, c.rad);
+
+            // Evidenziazione pillola inline Tassa Comandante quando > 0
+            const taxPill = document.getElementById(`tax-pill-${player.id}`);
+            const taxVal = document.getElementById(`cval-tax-${player.id}`);
+            if (taxPill && taxVal) {
+                if (c.tax > 0) {
+                    taxPill.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-amber-950/85 border border-amber-400/80 shadow shadow-amber-500/15 transition-colors';
+                    taxVal.className = 'min-w-[1.5rem] text-center font-black text-xs text-amber-300 tabular-nums';
+                } else {
+                    taxPill.className = 'flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-slate-900/90 border border-slate-700/90 shadow transition-colors';
+                    taxVal.className = 'min-w-[1.5rem] text-center font-black text-xs text-slate-300 tabular-nums';
+                }
+            }
+
+            // Evidenziazione riga Veleno (verde tossico / letale a 10+)
+            const poisonRow = document.getElementById(`row-poison-${player.id}`);
+            const poisonVal = document.getElementById(`cval-poison-${player.id}`);
+            if (poisonRow && poisonVal) {
+                if (c.poison >= 10) {
+                    poisonRow.className = 'flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-red-950/85 border border-red-500/80';
+                    poisonVal.className = 'w-7 text-center font-black text-sm text-red-400 tabular-nums animate-pulse';
+                } else if (c.poison > 0) {
+                    poisonRow.className = 'flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-emerald-950/75 border border-emerald-500/60';
+                    poisonVal.className = 'w-7 text-center font-black text-sm text-emerald-300 tabular-nums';
+                } else {
+                    poisonRow.className = 'flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800';
+                    poisonVal.className = 'w-7 text-center font-black text-sm text-white tabular-nums';
+                }
+            }
+
+            // Aggiorna stato Monarca nel pop-up e nell'header
+            const monarchBtn = document.getElementById(`monarch-btn-${player.id}`);
+            const monarchState = document.getElementById(`monarch-state-${player.id}`);
+            const monarchPill = document.getElementById(`monarch-pill-${player.id}`);
+            if (monarchBtn && monarchState) {
+                if (player.isMonarch) {
+                    monarchBtn.className = 'tap-btn w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between transition-colors bg-amber-500/20 border-amber-400 text-amber-200 shadow-md shadow-amber-500/15';
+                    monarchState.textContent = 'Attivo';
+                    monarchState.className = 'text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold';
+                    if (monarchPill) {
+                        monarchPill.classList.remove('hidden');
+                        monarchPill.classList.add('inline-flex');
+                    }
+                } else {
+                    monarchBtn.className = 'tap-btn w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between transition-colors bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60';
+                    monarchState.textContent = 'Off';
+                    monarchState.className = 'text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
+                    if (monarchPill) {
+                        monarchPill.classList.add('hidden');
+                        monarchPill.classList.remove('inline-flex');
+                    }
+                }
+            }
+
+            // Badge compatti visibili a pop-up chiuso
+            const badgesContainer = document.getElementById(`counter-badges-${player.id}`);
+            if (!badgesContainer) return;
+
+            const badges = [];
+            if (c.poison > 0) {
+                const lethal = c.poison >= 10;
+                badges.push(`<button type="button" data-open-counters="${player.id}" title="Veleno: ${c.poison}" class="tap-btn px-1.5 py-0.5 rounded-lg ${lethal ? 'bg-red-600/90 border-red-300 text-white animate-pulse' : 'bg-emerald-950/90 border-emerald-400/80 text-emerald-300'} border text-[11px] font-extrabold flex items-center gap-0.5">☠️<span>${c.poison}</span></button>`);
+            }
+            if (c.energy > 0) {
+                badges.push(`<button type="button" data-open-counters="${player.id}" title="Energia: ${c.energy}" class="tap-btn px-1.5 py-0.5 rounded-lg bg-cyan-950/85 border border-cyan-400/70 text-cyan-300 text-[11px] font-extrabold flex items-center gap-0.5">⚡<span>${c.energy}</span></button>`);
+            }
+            if (c.experience > 0) {
+                badges.push(`<button type="button" data-open-counters="${player.id}" title="Esperienza: ${c.experience}" class="tap-btn px-1.5 py-0.5 rounded-lg bg-purple-950/85 border border-purple-400/70 text-purple-300 text-[11px] font-extrabold flex items-center gap-0.5">✨<span>${c.experience}</span></button>`);
+            }
+            if (c.rad > 0) {
+                badges.push(`<button type="button" data-open-counters="${player.id}" title="Radiazioni: ${c.rad}" class="tap-btn px-1.5 py-0.5 rounded-lg bg-lime-950/85 border border-lime-400/70 text-lime-300 text-[11px] font-extrabold flex items-center gap-0.5">☢️<span>${c.rad}</span></button>`);
+            }
+            badgesContainer.innerHTML = badges.join('');
+        }
+
+        function toggleCountersPopover(playerId) {
+            if (state.openCountersPlayerId === playerId) {
+                closeAllCountersPopovers();
+                return;
+            }
+            closeAllCountersPopovers();
+            const popover = document.getElementById(`counters-popover-${playerId}`);
+            if (popover) {
+                popover.classList.remove('hidden');
+                state.openCountersPlayerId = playerId;
+            }
+        }
+
+        function closeAllCountersPopovers() {
+            if (!state.openCountersPlayerId) return;
+            const popover = document.getElementById(`counters-popover-${state.openCountersPlayerId}`);
+            if (popover) popover.classList.add('hidden');
+            state.openCountersPlayerId = null;
+        }
+
+        function modifyPlayerCounter(playerId, key, delta) {
+            const player = state.players.find(p => p.id === playerId);
+            if (!player || !(key in player.counters)) return;
+            player.counters[key] = Math.max(0, player.counters[key] + delta);
+            updatePlayerCardVisuals(player.id);
+        }
+
+        function togglePlayerMonarch(playerId) {
+            const target = state.players.find(p => p.id === playerId);
+            if (!target) return;
+            const nextVal = !target.isMonarch;
+            state.players.forEach(p => {
+                p.isMonarch = (p.id === playerId) ? nextVal : false;
+                updatePlayerCardVisuals(p.id);
+            });
+        }
+
+        // Gestione pressione rapida (±1) e pressione prolungata (±5) sui pulsanti grandi vita
+        let holdTimeout = null;
+        let holdInterval = null;
+        let didHoldTrigger = false;
+
+        function clearHoldTimers() {
+            if (holdTimeout) { clearTimeout(holdTimeout); holdTimeout = null; }
+            if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+        }
+
+        function setupLifeHoldEvents() {
+            const grid = document.getElementById('players-grid');
+
+            grid.addEventListener('pointerdown', (e) => {
+                const btn = e.target.closest('button[data-life-btn="true"]');
+                if (!btn) return;
+                const id = btn.dataset.id;
+                const dir = parseInt(btn.dataset.dir, 10);
+
+                didHoldTrigger = false;
+                clearHoldTimers();
+
+                // Dopo 420ms di pressione prolungata applica ±5 e ripete ogni 380ms
+                holdTimeout = setTimeout(() => {
+                    didHoldTrigger = true;
+                    changeLife(id, dir * 5);
+                    holdInterval = setInterval(() => {
+                        changeLife(id, dir * 5);
+                    }, 380);
+                }, 420);
+            });
+
+            const stopHold = () => clearHoldTimers();
+            window.addEventListener('pointerup', stopHold);
+            window.addEventListener('pointercancel', stopHold);
+            grid.addEventListener('pointerleave', stopHold);
+
+            grid.addEventListener('click', (e) => {
+                // 1. Pulsanti grandi vita (±1 se non è stato un hold ±5)
+                const lifeBtn = e.target.closest('button[data-life-btn="true"]');
+                if (lifeBtn) {
+                    if (didHoldTrigger) {
+                        didHoldTrigger = false;
+                        return;
+                    }
+                    const id = lifeBtn.dataset.id;
+                    const dir = parseInt(lifeBtn.dataset.dir, 10);
+                    changeLife(id, dir);
+                    return;
+                }
+
+                // 2. Pulsanti inline Danni da Commander (±1)
+                const cmdBtn = e.target.closest('button[data-cmd-target]');
+                if (cmdBtn) {
+                    const targetId = cmdBtn.dataset.cmdTarget;
+                    const sourceId = cmdBtn.dataset.cmdSource;
+                    const delta = parseInt(cmdBtn.dataset.cmdDelta, 10);
+                    modifyCommanderDamage(targetId, sourceId, delta);
+                    return;
+                }
+
+                // 3. Apri/chiudi pop-up segnalini (pulsante in alto a destra o badge)
+                const openCountersBtn = e.target.closest('button[data-open-counters]');
+                if (openCountersBtn) {
+                    e.stopPropagation();
+                    toggleCountersPopover(openCountersBtn.dataset.openCounters);
+                    return;
+                }
+
+                const closeCountersBtn = e.target.closest('button[data-close-counters]');
+                if (closeCountersBtn) {
+                    e.stopPropagation();
+                    closeAllCountersPopovers();
+                    return;
+                }
+
+                // 4. Controlli segnalini dentro il pop-up (±1 / ±2)
+                const counterBtn = e.target.closest('button[data-counter-target]');
+                if (counterBtn) {
+                    e.stopPropagation();
+                    modifyPlayerCounter(
+                        counterBtn.dataset.counterTarget,
+                        counterBtn.dataset.counterKey,
+                        parseInt(counterBtn.dataset.counterDelta, 10)
+                    );
+                    return;
+                }
+
+                // 5. Toggle Monarca esclusivo
+                const monarchBtn = e.target.closest('button[data-toggle-monarch]');
+                if (monarchBtn) {
+                    e.stopPropagation();
+                    togglePlayerMonarch(monarchBtn.dataset.toggleMonarch);
+                }
+            });
+
+            // Chiusura automatica pop-up segnalini cliccando fuori
+            document.addEventListener('click', (e) => {
+                if (!state.openCountersPlayerId) return;
+                const activePopover = document.getElementById(`counters-popover-${state.openCountersPlayerId}`);
+                if (activePopover && !activePopover.contains(e.target) && !e.target.closest('button[data-open-counters]')) {
+                    closeAllCountersPopovers();
+                }
+            });
+        }
+
+        /* ===================================================================
+           5. MENU RAPIDO CENTRALE
+        =================================================================== */
+        function openCenterMenu() {
+            closeAllCountersPopovers();
+            state.resetConfirmPending = false;
+            updateResetButtonUI();
+            document.getElementById('dice-result-box').classList.add('hidden');
+            document.getElementById('toggle-deduct-life').checked = state.deductLifeOnCmd;
+            document.getElementById('toggle-rotate-top').checked = state.rotateTopRow;
+            document.getElementById('center-menu-modal').classList.remove('hidden');
+        }
+
+        function closeCenterMenu() {
+            document.getElementById('center-menu-modal').classList.add('hidden');
+        }
+
+        function updateResetButtonUI() {
+            const title = document.getElementById('reset-btn-title');
+            const sub = document.getElementById('reset-btn-sub');
+            if (state.resetConfirmPending) {
+                title.textContent = 'Clicca di nuovo per confermare';
+                title.classList.add('text-amber-300');
+                sub.textContent = `Tutti tornano a ${state.startingLife} PV e 0 danni Commander`;
+            } else {
+                title.textContent = 'Reset Partita';
+                title.classList.remove('text-amber-300');
+                sub.textContent = `Riporta tutti a ${state.startingLife} PV e 0 danni Commander`;
+            }
+        }
+
+        function handleResetGame() {
+            if (!state.resetConfirmPending) {
+                state.resetConfirmPending = true;
+                updateResetButtonUI();
+                if (state.resetConfirmTimer) clearTimeout(state.resetConfirmTimer);
+                state.resetConfirmTimer = setTimeout(() => {
+                    state.resetConfirmPending = false;
+                    updateResetButtonUI();
+                }, 3500);
+                return;
+            }
+
+            state.resetConfirmPending = false;
+            state.openCountersPlayerId = null;
+            state.players.forEach(p => {
+                p.life = state.startingLife;
+                p.delta = 0;
+                if (p.deltaTimer) clearTimeout(p.deltaTimer);
+                Object.keys(p.cmdDamage).forEach(k => p.cmdDamage[k] = 0);
+                p.counters = { poison: 0, tax: 0, energy: 0, experience: 0, rad: 0 };
+                p.isMonarch = false;
+            });
+            renderGameGrid();
+            closeCenterMenu();
+        }
+
+        function pickFirstPlayer() {
+            const box = document.getElementById('dice-result-box');
+            const label = document.getElementById('dice-result-label');
+            const val = document.getElementById('dice-result-value');
+            box.classList.remove('hidden');
+            label.textContent = 'Estrazione in corso...';
+
+            let ticks = 0;
+            const interval = setInterval(() => {
+                const randomPlayer = state.players[Math.floor(Math.random() * state.players.length)];
+                const c = COLOR_PALETTE[randomPlayer.colorIndex];
+                val.textContent = randomPlayer.name;
+                val.style.color = c.hex;
+                ticks++;
+                if (ticks >= 12) {
+                    clearInterval(interval);
+                    label.textContent = 'Inizia la partita:';
+                }
+            }, 65);
+        }
+
+        function rollD20() {
+            const box = document.getElementById('dice-result-box');
+            const label = document.getElementById('dice-result-label');
+            const val = document.getElementById('dice-result-value');
+            box.classList.remove('hidden');
+            label.textContent = 'Lancio D20...';
+            val.style.color = '#ffffff';
+
+            let ticks = 0;
+            const interval = setInterval(() => {
+                const n = Math.floor(Math.random() * 20) + 1;
+                val.textContent = n;
+                ticks++;
+                if (ticks >= 10) {
+                    clearInterval(interval);
+                    label.textContent = 'Risultato Dado D20';
+                    if (n === 20) val.style.color = '#34d399';
+                    else if (n === 1) val.style.color = '#f87171';
+                }
+            }, 55);
+        }
+
+        /* ===================================================================
+           6. OVERLAY CANVAS LEGGERO: BRACI FLUTTUANTI & NEBBIA MISTICA
+        =================================================================== */
+        function initBattlefieldOverlay() {
+            const canvas = document.getElementById('battlefield-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            const embers = [];
+            const mists = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            for (let i = 0; i < 48; i++) {
+                embers.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 2.2 + 0.6,
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: -(Math.random() * 0.75 + 0.2),
+                    alpha: Math.random() * 0.75 + 0.2,
+                    hue: Math.random() > 0.3 ? 22 + Math.random() * 26 : 200 + Math.random() * 35
+                });
+            }
+
+            for (let i = 0; i < 4; i++) {
+                mists.push({
+                    x: Math.random() * width,
+                    y: height * (0.55 + Math.random() * 0.4),
+                    radius: Math.max(width, height) * (0.25 + Math.random() * 0.15),
+                    vx: (Math.random() - 0.5) * 0.25,
+                    color: i % 2 === 0 ? 'rgba(56, 189, 248, 0.055)' : 'rgba(249, 115, 22, 0.055)'
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                // Nebbia mistica bassa
+                mists.forEach(m => {
+                    m.x += m.vx;
+                    if (m.x < -m.radius) m.x = width + m.radius;
+                    if (m.x > width + m.radius) m.x = -m.radius;
+
+                    const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.radius);
+                    grad.addColorStop(0, m.color);
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Braci e scintille di mana
+                embers.forEach(e => {
+                    e.x += e.vx + Math.sin(e.y * 0.012) * 0.15;
+                    e.y += e.vy;
+
+                    if (e.y < -10) {
+                        e.y = height + 10;
+                        e.x = Math.random() * width;
+                    }
+                    if (e.x < -10) e.x = width + 10;
+                    if (e.x > width + 10) e.x = -10;
+
+                    ctx.beginPath();
+                    ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsla(${e.hue}, 95%, 64%, ${e.alpha})`;
+                    ctx.shadowBlur = 7;
+                    ctx.shadowColor = `hsla(${e.hue}, 95%, 55%, 0.85)`;
+                    ctx.fill();
+                });
+                ctx.shadowBlur = 0;
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        /* ===================================================================
+           7. INIZIALIZZAZIONE
+        =================================================================== */
+        window.onload = function () {
+            initBattlefieldOverlay();
+            initSetupSlots();
+            renderSetupSelectors();
+            renderSetupPlayersList();
+            setupLifeHoldEvents();
+
+            // Eventi Setup
+            document.getElementById('btn-shuffle-colors').addEventListener('click', shuffleSetupColors);
+            document.getElementById('btn-start-game').addEventListener('click', startGame);
+
+            // Eventi Menu Centrale
+            document.getElementById('btn-center-menu').addEventListener('click', openCenterMenu);
+            document.getElementById('btn-close-center-menu').addEventListener('click', closeCenterMenu);
+            document.getElementById('center-menu-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'center-menu-modal') closeCenterMenu();
+            });
+
+            document.getElementById('toggle-deduct-life').addEventListener('change', (e) => {
+                state.deductLifeOnCmd = e.target.checked;
+            });
+
+            document.getElementById('toggle-rotate-top').addEventListener('change', (e) => {
+                state.rotateTopRow = e.target.checked;
+                renderGameGrid();
+            });
+
+            document.getElementById('btn-roll-d20').addEventListener('click', rollD20);
+            document.getElementById('btn-pick-first').addEventListener('click', pickFirstPlayer);
+            document.getElementById('btn-reset-game').addEventListener('click', handleResetGame);
+            document.getElementById('btn-back-setup').addEventListener('click', () => {
+                closeCenterMenu();
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('setup-screen').classList.remove('hidden');
+            });
+        };
+    </script>
+</body>
+</html>
