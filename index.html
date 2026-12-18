@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>MTG Commander — Conta Punti Vita</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -82,6 +82,7 @@
             height: 100%;
             min-height: 0;
             position: relative;
+            container-type: size;
             background: rgba(10, 14, 24, 0.66);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
@@ -89,9 +90,19 @@
         }
 
         .life-value {
-            font-size: clamp(3rem, 8vw, 6.5rem);
+            font-size: clamp(2.2rem, 7.5vw, 6.2rem);
+            font-size: clamp(2rem, 34cqmin, 6.2rem);
             font-variant-numeric: tabular-nums;
             line-height: 1;
+        }
+
+        /* Safe-area per fotocamere punch-hole e barre di navigazione mobile */
+        #game-screen {
+            padding: max(0.375rem, env(safe-area-inset-top)) max(0.375rem, env(safe-area-inset-right)) max(0.375rem, env(safe-area-inset-bottom)) max(0.375rem, env(safe-area-inset-left));
+        }
+
+        #setup-screen {
+            padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
         }
 
         /* Rotazione 180° per i giocatori della fila superiore (modalità tavolo/tablet) */
@@ -101,88 +112,10 @@
 
         /* Feedback tattile sui pulsanti */
         .tap-btn {
+            touch-action: manipulation;
             transition: background-color 0.12s ease, transform 0.08s ease, border-color 0.15s ease;
         }
-        .tap-btn:active {
-            transform: scale(0.94);
-        }
-
-        /* Animazione per il delta temporaneo dei punti vita */
-        @keyframes deltaPop {
-            0% { transform: translate(-50%, 6px) scale(0.85); opacity: 0; }
-            20% { transform: translate(-50%, 0) scale(1.08); opacity: 1; }
-            100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
-        }
-        .delta-active {
-            animation: deltaPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        /* Animazione glow pulsante centrale */
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 18px rgba(245, 158, 11, 0.38), inset 0 0 10px rgba(245, 158, 11, 0.2); }
-            50% { box-shadow: 0 0 28px rgba(245, 158, 11, 0.72), inset 0 0 14px rgba(245, 158, 11, 0.4); }
-        }
-        .center-hub-btn {
-            animation: pulseGlow 3s infinite ease-in-out;
-        }
-
-        /* Scrollbar sottile solo per setup su schermi bassissimi */
-        .custom-scroll::-webkit-scrollbar {
-            width: 5px;
-        }
-        .custom-scroll::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.35);
-        }
-        .custom-scroll::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.35);
-            border-radius: 9999px;
-        }
-
-        /* ===================================================================
-           LAYOUT GRIGLIE A TUTTO SCHERMO PER 2, 3, 4, 5, 6 GIOCATORI
-        =================================================================== */
-        .grid-players-2 {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: minmax(0, 1fr);
-        }
-
-        .grid-players-3 {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-        }
-        .grid-players-3 > :nth-child(3) {
-            grid-column: span 2 / span 2;
-        }
-
-        .grid-players-4 {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-        }
-
-        .grid-players-5 {
-            display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-        }
-        .grid-players-5 > :nth-child(1),
-        .grid-players-5 > :nth-child(2),
-        .grid-players-5 > :nth-child(3) {
-            grid-column: span 2 / span 2;
-        }
-        .grid-players-5 > :nth-child(4),
-        .grid-players-5 > :nth-child(5) {
-            grid-column: span 3 / span 3;
-        }
-
-        .grid-players-6 {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-        }
-
+/* ... existing code ... -->
         /* Adattamento per schermi verticali (portrait) */
         @media (max-width: 768px) and (orientation: portrait) {
             .grid-players-2 {
@@ -205,6 +138,93 @@
             .grid-players-6 {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 grid-template-rows: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        /* Ottimizzazione Smartphone Portrait (es. Samsung Galaxy S26) */
+        @media (max-width: 640px) and (orientation: portrait) {
+            #players-grid {
+                gap: 0.375rem;
+            }
+            .player-card {
+                border-radius: 1rem;
+            }
+            .player-header {
+                padding: 0.375rem 0.5rem 0.25rem;
+                gap: 0.25rem;
+            }
+            .player-footer {
+                padding: 0.25rem 0.4rem;
+            }
+            .cmd-box {
+                min-width: 88px;
+                padding: 0.15rem 0.35rem;
+                gap: 0.25rem;
+            }
+            .cmd-btn {
+                width: 1.5rem;
+                height: 1.5rem;
+                font-size: 0.875rem;
+            }
+            .life-sign {
+                font-size: 2rem;
+            }
+            .center-hub-btn {
+                width: 2.6rem;
+                height: 2.6rem;
+            }
+        }
+
+        /* Ottimizzazione Smartphone Landscape (altezza ridotta ~360-420px) */
+        @media (max-height: 540px) and (orientation: landscape) {
+            #players-grid {
+                gap: 0.375rem;
+            }
+            .player-card {
+                border-radius: 0.875rem;
+            }
+            .player-header {
+                padding: 0.2rem 0.5rem;
+                gap: 0.25rem;
+            }
+            .player-footer {
+                padding: 0.2rem 0.45rem;
+                gap: 0.15rem;
+            }
+            .cmd-title {
+                display: none;
+            }
+            .cmd-list {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+            }
+            .cmd-list::-webkit-scrollbar {
+                display: none;
+            }
+            .cmd-box {
+                min-width: 108px;
+                padding: 0.125rem 0.375rem;
+            }
+            .cmd-btn {
+                width: 1.5rem;
+                height: 1.5rem;
+                font-size: 0.875rem;
+            }
+            .life-sign {
+                font-size: 2rem;
+            }
+            .center-hub-btn {
+                width: 2.5rem;
+                height: 2.5rem;
+            }
+            .center-hub-btn svg {
+                width: 1.35rem;
+                height: 1.35rem;
+            }
+            #setup-screen > div {
+                padding: 1rem;
+                gap: 0.75rem;
             }
         }
     </style>
@@ -462,8 +482,8 @@
     <!-- ===================================================================== -->
     <!-- 3. PANNELLO MENU RAPIDO CENTRALE                                      -->
     <!-- ===================================================================== -->
-    <div id="center-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-slate-900/95 border border-amber-500/35 rounded-3xl shadow-2xl p-5 flex flex-col gap-3.5">
+    <div id="center-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+        <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto custom-scroll bg-slate-900/95 border border-amber-500/35 rounded-3xl shadow-2xl p-4 sm:p-5 flex flex-col gap-3">
             <div class="flex items-center justify-between">
                 <h2 class="font-fantasy text-xl font-bold text-amber-300 tracking-wide">Menu Rapido</h2>
                 <button id="btn-close-center-menu" type="button" class="tap-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
@@ -732,9 +752,10 @@
 
         // Determina se una scheda fa parte della fila superiore (per rotazione 180°)
         function isTopRowIndex(index, count) {
+            const isMobilePortrait = window.matchMedia('(max-width: 768px) and (orientation: portrait)').matches;
             if (count === 2) return index === 0;
             if (count === 3 || count === 4) return index < 2;
-            if (count === 5 || count === 6) return index < 3;
+            if (count === 5 || count === 6) return isMobilePortrait ? index < 2 : index < 3;
             return false;
         }
 
@@ -778,7 +799,7 @@
                         const dmg = player.cmdDamage[source.id] || 0;
                         return `
                             <div id="cmd-box-${player.id}-${source.id}"
-                                class="flex-1 min-w-[132px] flex items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/80 border border-slate-800/90 overflow-hidden"
+                                class="cmd-box flex-1 min-w-[132px] flex items-center justify-between gap-1.5 px-2 py-1 rounded-xl bg-slate-950/80 border border-slate-800/90 overflow-hidden"
                                 style="border-left: 4px solid ${sColor.hex};">
                                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
                                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${sColor.hex}; box-shadow: 0 0 6px ${sColor.hex};"></span>
@@ -786,14 +807,14 @@
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
                                     <button type="button" data-cmd-target="${player.id}" data-cmd-source="${source.id}" data-cmd-delta="-1"
-                                        class="tap-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/95 hover:bg-red-500/30 border border-slate-700 text-slate-200 font-bold text-base flex items-center justify-center leading-none">
+                                        class="cmd-btn tap-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/95 hover:bg-red-500/30 border border-slate-700 text-slate-200 font-bold text-base flex items-center justify-center leading-none">
                                         &minus;
                                     </button>
                                     <span id="cmd-val-${player.id}-${source.id}" class="w-6 sm:w-7 text-center font-black text-sm sm:text-base text-white tabular-nums">
                                         ${dmg}
                                     </span>
                                     <button type="button" data-cmd-target="${player.id}" data-cmd-source="${source.id}" data-cmd-delta="1"
-                                        class="tap-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/95 hover:bg-amber-500/30 border border-slate-700 text-amber-300 font-bold text-base flex items-center justify-center leading-none">
+                                        class="cmd-btn tap-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/95 hover:bg-amber-500/30 border border-slate-700 text-amber-300 font-bold text-base flex items-center justify-center leading-none">
                                         +
                                     </button>
                                 </div>
@@ -807,7 +828,7 @@
                     <div class="pointer-events-none absolute top-0 inset-x-0 h-1.5 z-10" style="background: linear-gradient(90deg, transparent, ${color.hex}, transparent);"></div>
 
                     <!-- RIGA 1 (IN ALTO): Nome giocatore a sinistra | Tassa Comandante inline, Badge e Pop-up Segnalini a destra -->
-                    <header class="row-start-1 relative z-30 px-2.5 sm:px-3.5 pt-2.5 pb-1.5 flex items-center justify-between gap-2 min-w-0 border-b border-white/5 bg-slate-950/25">
+                    <header class="player-header row-start-1 relative z-30 px-2.5 sm:px-3.5 pt-2.5 pb-1.5 flex items-center justify-between gap-2 min-w-0 border-b border-white/5 bg-slate-950/25">
                         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
                             <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full shrink-0 ring-2 ring-white/30" style="background-color: ${color.hex}; box-shadow: 0 0 10px ${color.hex};"></span>
                             <h3 class="font-bold text-sm sm:text-base lg:text-lg text-white tracking-wide truncate drop-shadow">${escapeHtml(player.name)}</h3>
@@ -847,7 +868,7 @@
 
                     <!-- Pop-up Segnalini ancorato in alto a destra dentro la scheda (segue anche la rotazione 180°) -->
                     <div id="counters-popover-${player.id}" data-counters-popover="${player.id}"
-                        class="hidden absolute top-11 right-2.5 z-40 w-60 sm:w-64 max-h-[calc(100%-3.5rem)] overflow-y-auto custom-scroll rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-amber-500/40 shadow-2xl p-2.5 flex flex-col gap-2">
+                        class="hidden absolute top-10 right-2 z-40 w-56 sm:w-64 max-h-[calc(100%-2.75rem)] overflow-y-auto custom-scroll rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-amber-500/40 shadow-2xl p-2.5 flex flex-col gap-2">
                         <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
                             <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Segnalini</span>
                             <button type="button" data-close-counters="${player.id}" class="tap-btn w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center">✕</button>
@@ -921,7 +942,7 @@
                         <!-- Area Sinistra: -1 (tieni premuto per -5) -->
                         <button type="button" data-life-btn="true" data-id="${player.id}" data-dir="-1"
                             class="tap-btn w-full h-full flex items-center justify-start pl-3 sm:pl-6 text-slate-300/80 hover:text-white hover:bg-red-500/15 active:bg-red-500/25 focus:outline-none">
-                            <span class="text-4xl sm:text-6xl font-light select-none">&minus;</span>
+                            <span class="life-sign text-4xl sm:text-6xl font-light select-none">&minus;</span>
                         </button>
 
                         <!-- Punti Vita Centrali + Delta Temporaneo -->
@@ -935,14 +956,14 @@
                         <!-- Area Destra: +1 (tieni premuto per +5) -->
                         <button type="button" data-life-btn="true" data-id="${player.id}" data-dir="1"
                             class="tap-btn w-full h-full flex items-center justify-end pr-3 sm:pr-6 text-slate-300/80 hover:text-white hover:bg-emerald-500/15 active:bg-emerald-500/25 focus:outline-none">
-                            <span class="text-4xl sm:text-6xl font-light select-none">+</span>
+                            <span class="life-sign text-4xl sm:text-6xl font-light select-none">+</span>
                         </button>
                     </main>
 
                     <!-- RIGA 3 (IN BASSO): Barra Danni da Commander INLINE (sempre visibile, zero tendine) -->
-                    <footer class="row-start-3 relative z-20 px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-950/50 border-t border-white/10 flex flex-col gap-1">
-                        <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400/90 leading-none">Danni da Commander</div>
-                        <div class="flex flex-wrap gap-1.5">
+                    <footer class="player-footer row-start-3 relative z-20 px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-950/50 border-t border-white/10 flex flex-col gap-1">
+                        <div class="cmd-title text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400/90 leading-none">Danni da Commander</div>
+                        <div class="cmd-list flex flex-wrap gap-1.5">
                             ${opponentsHtml}
                         </div>
                     </footer>
@@ -1529,6 +1550,17 @@
             document.getElementById('toggle-rotate-top').addEventListener('change', (e) => {
                 state.rotateTopRow = e.target.checked;
                 renderGameGrid();
+            });
+
+            // Riallinea la rotazione della fila superiore se cambia l'orientamento (portrait <-> landscape)
+            window.addEventListener('resize', () => {
+                if (state.rotateTopRow && state.players.length > 0) {
+                    state.players.forEach((player, idx) => {
+                        const card = document.getElementById(`card-${player.id}`);
+                        if (!card) return;
+                        card.classList.toggle('rotated-180', isTopRowIndex(idx, state.players.length));
+                    });
+                }
             });
 
             document.getElementById('btn-roll-d20').addEventListener('click', rollD20);
